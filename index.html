@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070d18" />
+  <title>FONG'S ALLWIN 3D — Mô Phỏng Máy Nhuộm Sợi</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./three.module.min.js",
+        "three/examples/jsm/controls/OrbitControls.js": "./OrbitControls.js",
+        "three/examples/jsm/environments/RoomEnvironment.js": "./RoomEnvironment.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <!-- Full-Screen 3D Viewport -->
+    <div id="viewport-wrapper">
+      <div id="canvas-container"></div>
+      <div id="hotspot-layer"></div>
+    </div>
+
+    <!-- Minimal Floating Top Bar -->
+    <header id="top-bar">
+      <div class="brand-pill">
+        <button id="btn-toggle-sidebar" class="pill-btn" title="Danh mục">
+          ☰ <span id="lbl-menu">Danh mục</span>
+        </button>
+        <div class="brand-badge">FONG'S 3D</div>
+      </div>
+
+      <!-- 3-Language Switcher: Vietnam / Bangladesh / Korea -->
+      <div id="lang-switcher" class="lang-pill" role="group" aria-label="Language">
+        <button type="button" class="lang-btn active" data-lang="vi" title="Tiếng Việt">🇻🇳 VN</button>
+        <button type="button" class="lang-btn" data-lang="bn" title="বাংলা (Bangladesh)">🇧🇩 বাংলা</button>
+        <button type="button" class="lang-btn" data-lang="ko" title="한국어 (Korea)">🇰🇷 한국어</button>
+      </div>
+
+      <div class="view-pill">
+        <button id="btn-xray" class="pill-btn" title="X-Ray">
+          👁️ <span id="lbl-xray">X-Ray</span>
+        </button>
+        <button id="btn-hotspots" class="pill-btn active" title="Điểm chọn">
+          📍 <span id="lbl-hotspots">Điểm chọn</span>
+        </button>
+        <button id="btn-reset" class="pill-btn" title="Toàn cảnh">
+          🎯 <span id="lbl-reset">Toàn cảnh</span>
+        </button>
+        <button id="btn-share" class="pill-btn share-accent" title="Chia sẻ">
+          🔗 <span id="lbl-share">Chia sẻ</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Left Menu (Hidden by default) -->
+    <aside id="left-sidebar" class="collapsed">
+      <div class="sidebar-header">
+        <div class="sidebar-title-row">
+          <h2 id="lbl-sidebar-title">14 Vị trí máy FONG'S</h2>
+          <button id="btn-close-sidebar" class="close-btn" title="Close">✕</button>
+        </div>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Tìm nhanh (bơm, nắp, van...)"
+          autocomplete="off"
+        />
+        <div id="category-tabs" class="category-tabs"></div>
+      </div>
+      <div id="component-list" class="component-list"></div>
+    </aside>
+
+    <!-- Compact On-Demand Info Card (Right Drawer on PC / Bottom Sheet on Mobile) -->
+    <aside id="inspector-panel" class="closed" aria-live="polite">
+      <div class="sheet-handle"></div>
+      <div class="inspector-header">
+        <div class="inspector-badge-row">
+          <span id="insp-code" class="insp-code">01</span>
+          <span id="insp-cat" class="insp-cat">Bộ phận</span>
+          <button id="btn-close-inspector" class="close-btn" title="Close">✕</button>
+        </div>
+        <h2 id="insp-name"></h2>
+        <div id="insp-en-name" class="insp-en-name"></div>
+      </div>
+
+      <div id="inspector-body" class="inspector-body"></div>
+
+      <div class="inspector-footer">
+        <button id="btn-prev-part" class="nav-step-btn">← Trước</button>
+        <span id="insp-progress" class="insp-progress">1 / 14</span>
+        <button id="btn-next-part" class="nav-step-btn primary">Tiếp →</button>
+      </div>
+    </aside>
+
+    <!-- Compact Floating Bottom Mode Bar -->
+    <footer id="sim-dock">
+      <div id="mode-buttons" class="mode-buttons"></div>
+      <div class="dock-divider"></div>
+      <div id="color-swatches" class="color-swatches"></div>
+    </footer>
+
+    <!-- Share Link Modal (Hidden until user clicks Share) -->
+    <div id="share-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="lbl-share-title">Chia sẻ cho điện thoại &amp; máy tính</h3>
+          <button id="btn-close-share" class="close-btn">✕</button>
+        </div>
+        <p id="lbl-share-hint" class="modal-hint"></p>
+        <div class="share-url-row">
+          <input id="share-url-input" type="text" readonly />
+          <button id="btn-copy-url" class="copy-btn">Sao chép</button>
+        </div>
+        <div id="copy-feedback" class="copy-feedback"></div>
+        <p id="lbl-share-lan" class="modal-note"></p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
