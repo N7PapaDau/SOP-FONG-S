@@ -30,7 +30,10 @@
         <button id="btn-toggle-sidebar" class="pill-btn" title="Danh mục">
           ☰ <span id="lbl-menu">Danh mục</span>
         </button>
-        <div class="brand-badge">FONG'S 3D</div>
+        <div class="mode-switch" role="tablist" aria-label="App View">
+          <button id="tab-mode-struct" type="button" class="switch-btn active">🔧 <span id="lbl-mode-struct">Cấu tạo</span></button>
+          <button id="tab-mode-process" type="button" class="switch-btn">📈 <span id="lbl-mode-process">Quy trình F401</span></button>
+        </div>
       </div>
 
       <!-- 3-Language Switcher: Vietnam / Bangladesh / Korea -->
@@ -56,7 +59,7 @@
       </div>
     </header>
 
-    <!-- Collapsible Left Menu (Hidden by default) -->
+    <!-- Collapsible Left Menu (Machine Structure 14 Points) -->
     <aside id="left-sidebar" class="collapsed">
       <div class="sidebar-header">
         <div class="sidebar-title-row">
@@ -74,7 +77,7 @@
       <div id="component-list" class="component-list"></div>
     </aside>
 
-    <!-- Compact On-Demand Info Card (Right Drawer on PC / Bottom Sheet on Mobile) -->
+    <!-- Structure Mode Inspector Card -->
     <aside id="inspector-panel" class="closed" aria-live="polite">
       <div class="sheet-handle"></div>
       <div class="inspector-header">
@@ -96,14 +99,69 @@
       </div>
     </aside>
 
-    <!-- Compact Floating Bottom Mode Bar -->
+    <!-- Process Mode Operator + Recipe Card (Shown only in Process F401 Mode) -->
+    <aside id="process-card" class="closed" aria-live="polite">
+      <div class="sheet-handle"></div>
+      <div class="proc-card-head">
+        <div class="proc-badge-row">
+          <span id="proc-step-badge" class="proc-step-badge">025</span>
+          <span id="proc-temp-badge" class="proc-temp-badge">25°C</span>
+          <span id="proc-tank-badge" class="proc-tank-badge">PT (Tank 1)</span>
+          <button id="btn-close-proc-card" class="close-btn" title="Close">✕</button>
+        </div>
+        <div id="proc-cmd-code" class="proc-cmd-code">703: Level In (PT)</div>
+        <h2 id="proc-title"></h2>
+      </div>
+
+      <div id="proc-card-body" class="proc-card-body"></div>
+
+      <div class="inspector-footer">
+        <button id="btn-proc-prev" class="nav-step-btn">← Trước</button>
+        <span id="proc-progress" class="insp-progress">1 / 13</span>
+        <button id="btn-proc-next" class="nav-step-btn primary">Tiếp →</button>
+      </div>
+    </aside>
+
+    <!-- Structure Mode Floating Bottom Simulation Dock -->
     <footer id="sim-dock">
       <div id="mode-buttons" class="mode-buttons"></div>
       <div class="dock-divider"></div>
       <div id="color-swatches" class="color-swatches"></div>
     </footer>
 
-    <!-- Share Link Modal (Hidden until user clicks Share) -->
+    <!-- Process Mode Interactive Temperature–Time Graph Dock (Hidden until Process F401 mode active) -->
+    <section id="process-dock" class="hidden" aria-label="Process Temperature Chart">
+      <div class="proc-dock-bar">
+        <div class="proc-subtabs">
+          <button id="subtab-bleach" type="button" class="subtab-btn active">① Nấu tẩy (001–024)</button>
+          <button id="subtab-dye" type="button" class="subtab-btn">② Nhuộm (025–047)</button>
+          <button id="subtab-wash" type="button" class="subtab-btn">③ Giặt (048–074)</button>
+        </div>
+
+        <div class="proc-controls">
+          <span class="graph-legend">
+            <i class="g-dot man"></i><span id="lbl-leg-man">MAN (Đổ tay)</span>
+            <i class="g-dot auto"></i><span id="lbl-leg-auto">Tự động</span>
+            <i class="g-dot alert"></i><span id="lbl-leg-alert">Sample</span>
+            <i class="g-dot sop"></i><span id="lbl-leg-sop">SOP Lặp</span>
+          </span>
+          <button id="btn-proc-play" type="button" class="proc-play-btn">▶ <span id="lbl-play">Tự chạy</span></button>
+          <button id="btn-toggle-graph" type="button" class="proc-mini-btn" title="Thu gọn/Mở biểu đồ">▾</button>
+        </div>
+      </div>
+
+      <div id="proc-toast" class="proc-toast hidden"></div>
+
+      <div id="temp-graph-wrap" class="temp-graph-wrap">
+        <div class="graph-meta-row">
+          <span id="lbl-graph-title" class="graph-title"></span>
+          <span class="batch-pill">F401 · Batch 26104808 · 395 kg · BLACK 81-1-519</span>
+        </div>
+        <div id="temp-graph-svg-host" class="temp-graph-svg-host"></div>
+      </div>
+    </section>
+
+    <!-- Share Link Modal -->
     <div id="share-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
       <div class="modal-card">
         <div class="modal-head">

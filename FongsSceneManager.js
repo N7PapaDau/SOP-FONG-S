@@ -16,6 +16,7 @@ export class FongsSceneManager {
     this.hotspotsVisible = true;
     this.autoRotate = false;
     this.currentMode = PROCESS_MODES[0]; // default I->O
+    this.customFlowMode = null; // 'pt-fill' | 'sample' | 'heat' | null
     this.currentColor = new THREE.Color('#0ea5e9');
 
     // Camera transition state
@@ -382,6 +383,7 @@ export class FongsSceneManager {
     const mode = PROCESS_MODES.find((m) => m.id === modeId);
     if (!mode) return;
     this.currentMode = mode;
+    this.customFlowMode = null;
 
     // Update live FC30EX HMI canvas display
     this.machine.hmi.update(mode);
@@ -406,6 +408,95 @@ export class FongsSceneManager {
     setValve('cooling', mode.id === 'airplus');
     setValve('water', mode.id === 'airplus' || mode.id === 'dosing');
     setValve('airplus', mode.id === 'airplus' || mode.id === 'io' || mode.id === 'oi');
+  }
+
+  /**
+   * Drives the entire 3D machine to visually demonstrate a real F401 Process Step.
+   */
+  applyProcessStep(stepObj) {
+    const act = stepObj.sceneAction;
+    if (!act) return;
+
+    // Map special process modes to base engine mode + custom particle flow
+    const baseModeId =
+      act.mode === 'cone-check'
+        ? 'loading'
+        : (act.mode === 'pt-fill' || act.mode === 'heat' || act.mode === 'sample'
+          ? 'io'
+          : act.mode);
+    this.setProcessMode(baseModeId);
+    this.customFlowMode = act.mode;
+
+    // Real yarn & liquor color progression
+    if (act.yarnColor) {
+      this.machine.yarnMat.color.set(act.yarnColor);
+    }
+    if (act.liquorColor) {
+      const liqCol = new THREE.Color(act.liquorColor);
+      this.machine.dyeLiquorMat.color.copy(liqCol);
+      this.machine.dyeLiquorMat.emissive.copy(liqCol);
+      this.machine.serviceLiquorMat.color.copy(liqCol);
+      this.machine.serviceLiquorMat.emissive.copy(liqCol);
+      this.machine.flowParticleMat.color.copy(liqCol).lerp(new THREE.Color('#38bdf8'), 0.55);
+    }
+
+    // Update live 3D FC30EX HMI display with real F401 telemetry
+    const badgeColor =
+      stepObj.markerType === 'sop-loop'
+        ? '#e11d48'
+        : stepObj.markerType === 'man'
+          ? '#f97316'
+          : stepObj.markerType === 'alert'
+            ? '#eab308'
+            : '#0ea5e9';
+    this.machine.hmi.update({
+      shortLabel: act.hmiLine || `STEP ${stepObj.step}`,
+      temp: Number(stepObj.temp || 25),
+      pressure: act.mode === 'cone-check' ? 0.0 : (stepObj.temp >= 60 ? 2.0 : 0.5),
+      dp: act.mode === 'cone-check' ? 0.0 : (act.mode === 'sample' ? 0.35 : 0.42),
+      flowHz: act.mode === 'cone-check' ? 0 : 47,
+      badgeColor
+    });
+
+    // Flash Amber beacon prominently during Sample alerts, SOP checks, or MAN dosing calls
+    const { beaconGreenMat, beaconAmberMat, beaconRedMat, valveIndicatorMats } = this.machine.animRefs;
+    const isAlert = act.mode === 'sample' || act.mode === 'cone-check' || stepObj.markerType === 'man';
+    beaconGreenMat.emissiveIntensity = (act.mode === 'sample' || act.mode === 'cone-check') ? 0.15 : 1.3;
+    beaconAmberMat.emissiveIntensity = isAlert ? 1.8 : 0.12;
+    beaconRedMat.emissiveIntensity = act.mode === 'cone-check' ? 1.2 : 0.08;
+
+    // For cone-check, frame the open lid & lifted cones cleanly!
+    if (act.mode === 'cone-check') {
+      this.setXRay(false);
+      if (this.callbacks.onXRayAutoChange) this.callbacks.onXRayAutoChange(false);
+      this._applyHighlight('yarn-carrier');
+      this.flyTo(new THREE.Vector3(4.2, 4.3, 4.9), new THREE.Vector3(0, 2.85, 0), 0.95);
+      return;
+    }
+    if (valveIndicatorMats.steam) {
+      const heating = act.mode === 'heat' || stepObj.temp >= 60;
+      valveIndicatorMats.steam.color.setHex(heating ? 0xef4444 : 0x475569);
+      valveIndicatorMats.steam.emissive.setHex(heating ? 0xef4444 : 0x000000);
+      valveIndicatorMats.steam.emissiveIntensity = heating ? 1.1 : 0;
+    }
+
+    // X-Ray & smooth camera flight to the active machine sub-assembly
+    this.setXRay(Boolean(act.xray));
+    if (this.callbacks.onXRayAutoChange) {
+      this.callbacks.onXRayAutoChange(Boolean(act.xray));
+    }
+
+    if (act.focusId) {
+      this._applyHighlight(act.focusId);
+      const comp = MACHINE_COMPONENTS.find((c) => c.id === act.focusId);
+      if (comp) {
+        this.flyTo(
+          new THREE.Vector3(...comp.cameraPos),
+          new THREE.Vector3(...comp.cameraTarget),
+          0.9
+        );
+      }
+    }
   }
 
   _updateHotspotPositions() {
@@ -485,9 +576,11 @@ export class FongsSceneManager {
       });
     }
 
-    // 7. Animated 3D Flow Particles (I->O, O->I, Dosing, AIR+)
+    // 7. Animated 3D Flow Particles (I->O, O->I, Dosing DT1->Kier, PT->Kier, AIR+)
     const posAttr = refs.flowParticles.geometry.attributes.position;
-    const showParticles = !isLoading && (this.xrayEnabled || modeId === 'dosing' || modeId === 'airplus');
+    const showParticles =
+      !isLoading &&
+      (this.xrayEnabled || modeId === 'dosing' || modeId === 'airplus' || this.customFlowMode === 'pt-fill');
     refs.flowParticles.visible = showParticles;
 
     if (showParticles) {
@@ -495,8 +588,15 @@ export class FongsSceneManager {
         const p = refs.flowMeta[i];
         p.progress = (p.progress + dt * p.speed) % 1.0;
 
-        if (p.isDosing && modeId === 'dosing') {
-          // Stream from Service Tank -> Dosing Pump -> REV-Pump
+        if (p.isDosing && this.customFlowMode === 'pt-fill') {
+          // Stream from PT Reserve Tank (-2.18, 1.5, -1.25) -> Main Kier (-0.4, 1.35, -0.4)
+          const t = p.progress;
+          const x = THREE.MathUtils.lerp(-2.15, -0.35, t);
+          const y = THREE.MathUtils.lerp(1.05, 1.4, Math.sin(t * Math.PI * 0.7));
+          const z = THREE.MathUtils.lerp(-1.2, -0.35, t);
+          posAttr.setXYZ(i, x, y, z);
+        } else if (p.isDosing && modeId === 'dosing') {
+          // Stream from Service Tank DT1 -> Dosing Pump -> REV-Pump
           const t = p.progress;
           const x = THREE.MathUtils.lerp(2.25, 0.25, t);
           const y = t < 0.35 ? THREE.MathUtils.lerp(1.4, 0.44, t / 0.35) : 0.48 + Math.sin(t * 10) * 0.04;

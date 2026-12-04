@@ -7,6 +7,10 @@ import {
   getLocalizedComponent,
   getUI
 } from './translations.js';
+import {
+  F401_PROCESSES,
+  PROCESS_UI
+} from './f401DyeingDemo.js';
 import { FongsSceneManager } from './FongsSceneManager.js';
 
 const DYE_HEXES = ['#0ea5e9', '#1d4ed8', '#e11d48', '#10b981', '#9333ea', '#eab308'];
@@ -24,7 +28,6 @@ const COMPONENT_AUTO_ACTION = {
   'main-kier': { mode: 'io', xray: false }
 };
 
-// Detect initial language from URL (?lang=bn|ko|vi) or localStorage
 function getInitialLanguage() {
   const params = new URLSearchParams(window.location.search);
   const urlLang = params.get('lang');
@@ -32,6 +35,11 @@ function getInitialLanguage() {
   const saved = localStorage.getItem('fongs3d_lang');
   if (saved && ['vi', 'bn', 'ko'].includes(saved)) return saved;
   return 'vi';
+}
+
+function getInitialView() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('view') === 'process' ? 'process' : 'structure';
 }
 
 // DOM Elements
@@ -50,11 +58,14 @@ const inspEnName = document.getElementById('insp-en-name');
 const inspBody = document.getElementById('inspector-body');
 const inspProgress = document.getElementById('insp-progress');
 
+const simDock = document.getElementById('sim-dock');
 const modeButtonsWrap = document.getElementById('mode-buttons');
 const colorSwatchesWrap = document.getElementById('color-swatches');
 
 const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
 const btnCloseSidebar = document.getElementById('btn-close-sidebar');
+const tabModeStruct = document.getElementById('tab-mode-struct');
+const tabModeProcess = document.getElementById('tab-mode-process');
 const btnXray = document.getElementById('btn-xray');
 const btnHotspots = document.getElementById('btn-hotspots');
 const btnReset = document.getElementById('btn-reset');
@@ -65,6 +76,28 @@ const btnNextPart = document.getElementById('btn-next-part');
 
 const langButtons = document.querySelectorAll('.lang-btn');
 
+// Process F401 Demo Elements
+const processDock = document.getElementById('process-dock');
+const processCard = document.getElementById('process-card');
+const procStepBadge = document.getElementById('proc-step-badge');
+const procTempBadge = document.getElementById('proc-temp-badge');
+const procTankBadge = document.getElementById('proc-tank-badge');
+const procCmdCode = document.getElementById('proc-cmd-code');
+const procTitle = document.getElementById('proc-title');
+const procCardBody = document.getElementById('proc-card-body');
+const procProgress = document.getElementById('proc-progress');
+const btnCloseProcCard = document.getElementById('btn-close-proc-card');
+const btnProcPrev = document.getElementById('btn-proc-prev');
+const btnProcNext = document.getElementById('btn-proc-next');
+const btnProcPlay = document.getElementById('btn-proc-play');
+const btnToggleGraph = document.getElementById('btn-toggle-graph');
+const tempGraphWrap = document.getElementById('temp-graph-wrap');
+const tempGraphSvgHost = document.getElementById('temp-graph-svg-host');
+const procToast = document.getElementById('proc-toast');
+const subtabBleach = document.getElementById('subtab-bleach');
+const subtabDye = document.getElementById('subtab-dye');
+const subtabWash = document.getElementById('subtab-wash');
+
 // Share Modal Elements
 const shareModal = document.getElementById('share-modal');
 const btnCloseShare = document.getElementById('btn-close-share');
@@ -72,8 +105,17 @@ const shareUrlInput = document.getElementById('share-url-input');
 const btnCopyUrl = document.getElementById('btn-copy-url');
 const copyFeedback = document.getElementById('copy-feedback');
 
+function getInitialProcessKey() {
+  const params = new URLSearchParams(window.location.search);
+  const p = params.get('proc');
+  if (p && ['bleaching', 'dyeing', 'washing'].includes(p)) return p;
+  return 'bleaching';
+}
+
 // State
 let currentLang = getInitialLanguage();
+let currentView = getInitialView(); // 'structure' | 'process'
+let activeProcessKey = getInitialProcessKey(); // 'bleaching' | 'dyeing' | 'washing'
 let activeCategory = 'all';
 let searchQuery = '';
 let selectedComponentRaw = null;
@@ -82,14 +124,73 @@ let activeColorHex = DYE_HEXES[0];
 let xrayOn = false;
 let hotspotsOn = true;
 
+// Process State
+let currentStepIdx = 0;
+let loopRepeatCount = 0;
+let autoPlayTimer = null;
+
+function getActiveProcess() {
+  return F401_PROCESSES[activeProcessKey] || F401_PROCESSES.bleaching;
+}
+
 // Initialize 3D Scene
 const sceneMgr = new FongsSceneManager(canvasContainer, hotspotLayer, {
-  onSelect: (comp) => handleComponentSelected(comp),
+  onSelect: (comp) => {
+    if (currentView === 'process') return;
+    handleComponentSelected(comp);
+  },
   onXRayAutoChange: (enabled) => {
     xrayOn = enabled;
     btnXray.classList.toggle('active', xrayOn);
   }
 });
+
+// === App View Switcher: Machine Structure vs F401 Process Demo ===
+function setAppView(view) {
+  currentView = view;
+  const isProcess = view === 'process';
+
+  tabModeStruct.classList.toggle('active', !isProcess);
+  tabModeProcess.classList.toggle('active', isProcess);
+
+  // Sync URL ?view=process cleanly
+  const url = new URL(window.location.href);
+  if (isProcess) url.searchParams.set('view', 'process');
+  else url.searchParams.delete('view');
+  window.history.replaceState({}, '', url.toString());
+
+  if (isProcess) {
+    // Cleanly switch out Structure UI and open Process Demo
+    leftSidebar.classList.add('collapsed');
+    btnToggleSidebar.classList.remove('active');
+    btnToggleSidebar.style.display = 'none';
+    inspectorPanel.classList.add('closed');
+    simDock.classList.add('hidden');
+    processDock.classList.remove('hidden');
+    sceneMgr.setHotspotsVisible(false);
+    btnHotspots.classList.remove('active');
+    selectProcessStep(currentStepIdx);
+  } else {
+    stopAutoPlay();
+    btnToggleSidebar.style.display = '';
+    processDock.classList.add('hidden');
+    processCard.classList.add('closed');
+    simDock.classList.remove('hidden');
+    hotspotsOn = true;
+    sceneMgr.setHotspotsVisible(true);
+    btnHotspots.classList.add('active');
+    sceneMgr.clearSelection();
+    sceneMgr.setDyeColor(activeColorHex);
+    applyProcessMode(activeModeId, false);
+    sceneMgr.setXRay(false);
+    xrayOn = false;
+    btnXray.classList.remove('active');
+    sceneMgr.resetCamera();
+  }
+}
+
+tabModeStruct.addEventListener('click', () => setAppView('structure'));
+tabModeProcess.addEventListener('click', () => setAppView('process'));
 
 // === Language Switching ===
 function setLanguage(lang) {
@@ -98,16 +199,17 @@ function setLanguage(lang) {
   localStorage.setItem('fongs3d_lang', lang);
   document.documentElement.lang = lang;
 
-  // Update URL query string silently so copying/sharing preserves language
   const url = new URL(window.location.href);
   url.searchParams.set('lang', lang);
   window.history.replaceState({}, '', url.toString());
 
   const ui = getUI(lang);
+  const pui = PROCESS_UI[lang] || PROCESS_UI.vi;
   document.title = ui.pageTitle;
 
-  // Update static UI labels
   document.getElementById('lbl-menu').textContent = ui.menuBtn;
+  document.getElementById('lbl-mode-struct').textContent = pui.modeStruct;
+  document.getElementById('lbl-mode-process').textContent = pui.modeProcess;
   document.getElementById('lbl-xray').textContent = ui.xrayBtn;
   document.getElementById('lbl-hotspots').textContent = ui.hotspotsBtn;
   document.getElementById('lbl-reset').textContent = ui.resetBtn;
@@ -116,6 +218,19 @@ function setLanguage(lang) {
   searchInput.placeholder = ui.searchPlaceholder;
   btnPrevPart.textContent = ui.prevBtn;
   btnNextPart.textContent = ui.nextBtn;
+  btnProcPrev.textContent = ui.prevBtn;
+  btnProcNext.textContent = ui.nextBtn;
+
+  // Process sub-tab labels & dynamic graph title
+  subtabBleach.textContent = pui.tabs.bleaching;
+  subtabDye.textContent = pui.tabs.dyeing;
+  subtabWash.textContent = pui.tabs.washing;
+  document.getElementById('lbl-graph-title').textContent = pui.graphTitles[activeProcessKey] || '';
+  document.getElementById('lbl-leg-man').textContent = pui.legendMan;
+  document.getElementById('lbl-leg-auto').textContent = pui.legendAuto;
+  document.getElementById('lbl-leg-alert').textContent = pui.legendAlert;
+  document.getElementById('lbl-leg-sop').textContent = pui.legendSop;
+  document.getElementById('lbl-play').textContent = autoPlayTimer ? pui.pauseBtn : pui.playBtn;
 
   // Share modal labels
   document.getElementById('lbl-share-title').textContent = ui.shareTitle;
@@ -123,25 +238,27 @@ function setLanguage(lang) {
   document.getElementById('lbl-share-lan').textContent = ui.shareLanNote;
   btnCopyUrl.textContent = ui.shareCopyBtn;
 
-  // Highlight active language button
   langButtons.forEach((b) => {
     b.classList.toggle('active', b.dataset.lang === lang);
   });
 
-  // Update 3D hotspot hover tooltips
   const labelMap = {};
   MACHINE_COMPONENTS.forEach((c) => {
     labelMap[c.id] = getLocalizedComponent(c, lang).name;
   });
   sceneMgr.updateHotspotLabels(labelMap);
 
-  // Re-render dynamic lists & currently open inspector card
   renderCategories();
   renderComponentList();
   renderModeButtons();
   renderColorSwatches();
-  if (selectedComponentRaw) {
+  if (selectedComponentRaw && currentView === 'structure') {
     renderInspector(selectedComponentRaw);
+  }
+  if (currentView === 'process') {
+    updateProcessSubtabUI();
+    renderTempGraph();
+    renderProcessCard(getActiveProcess().steps[currentStepIdx]);
   }
 }
 
@@ -149,6 +266,285 @@ langButtons.forEach((btn) => {
   btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
 });
 
+// === Process F401: 3 Sub-Processes, Dynamic SVG Temperature Graph & Step Card ===
+function updateProcessSubtabUI() {
+  const pui = PROCESS_UI[currentLang] || PROCESS_UI.vi;
+  subtabBleach.classList.toggle('active', activeProcessKey === 'bleaching');
+  subtabDye.classList.toggle('active', activeProcessKey === 'dyeing');
+  subtabWash.classList.toggle('active', activeProcessKey === 'washing');
+  document.getElementById('lbl-graph-title').textContent = pui.graphTitles[activeProcessKey] || '';
+}
+
+function setActiveSubProcess(procKey) {
+  if (!F401_PROCESSES[procKey]) return;
+  stopAutoPlay();
+  activeProcessKey = procKey;
+  currentStepIdx = 0;
+  loopRepeatCount = 0;
+  procToast.classList.add('hidden');
+
+  const url = new URL(window.location.href);
+  url.searchParams.set('proc', procKey);
+  window.history.replaceState({}, '', url.toString());
+
+  updateProcessSubtabUI();
+  selectProcessStep(0);
+}
+
+function renderTempGraph() {
+  const proc = getActiveProcess();
+  const steps = proc.steps;
+  const W = 900;
+  const H = 126;
+  const padL = 44;
+  const padR = 26;
+  const padT = 22;
+  const padB = 26;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const tMin = proc.tempMin || 15;
+  const tMax = proc.tempMax || 110;
+  const tempToY = (t) => padT + plotH - ((t - tMin) / (tMax - tMin)) * plotH;
+  const idxToX = (i) => padL + (i / Math.max(1, steps.length - 1)) * plotW;
+
+  const points = steps.map((s, i) => ({ x: idxToX(i), y: tempToY(s.temp), s, i }));
+  const lineD = points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  const areaD = `${lineD} L ${points[points.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+  const gridLines = (proc.gridTemps || [25, 60, 90]).map((t) => {
+    const y = tempToY(t).toFixed(1);
+    return `
+      <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="4 4" />
+      <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" fill="#94a3b8" font-size="10" font-family="Consolas, monospace">${t}°C</text>
+    `;
+  }).join('');
+
+  const nodeColor = (type) => {
+    if (type === 'sop-loop') return '#e11d48';
+    if (type === 'man') return '#f97316';
+    if (type === 'auto') return '#38bdf8';
+    if (type === 'alert') return '#facc15';
+    return '#64748b';
+  };
+
+  // Draw dashed loop-back arc from SOP Cone Check back to Step 028 (P7 +30m)
+  const sopIdx = steps.findIndex((st) => st.isFactorySop);
+  let loopArcSvg = '';
+  if (sopIdx > 0 && typeof steps[sopIdx].loopTargetStepIndex === 'number') {
+    const pFrom = points[sopIdx];
+    const pTo = points[steps[sopIdx].loopTargetStepIndex];
+    const midX = ((pFrom.x + pTo.x) / 2).toFixed(1);
+    const arcY = Math.max(8, Math.min(pFrom.y, pTo.y) - 24).toFixed(1);
+    loopArcSvg = `
+      <path d="M ${pFrom.x.toFixed(1)} ${(pFrom.y - 7).toFixed(1)} Q ${midX} ${arcY} ${pTo.x.toFixed(1)} ${(pTo.y - 7).toFixed(1)}"
+            fill="none" stroke="#fb7185" stroke-width="1.8" stroke-dasharray="4 3" />
+      <text x="${midX}" y="${Math.max(10, Number(arcY) + 4)}" text-anchor="middle" fill="#fb7185" font-size="9.5" font-weight="800">🔁 +30m</text>
+    `;
+  }
+
+  const nodesSvg = points.map(({ x, y, s, i }) => {
+    const isActive = i === currentStepIdx;
+    const col = nodeColor(s.markerType);
+    const prepTag = s.isFactorySop ? 'SOP' : (s.prepNo ? `P${s.prepNo}` : (s.markerType === 'alert' ? '!' : ''));
+    const xLabel = s.isFactorySop ? 'SOP' : s.step.split('–')[0];
+    return `
+      <g class="step-node" data-step-idx="${i}">
+        ${isActive ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12" fill="none" stroke="${col}" stroke-width="2" opacity="0.85" />` : ''}
+        <circle class="node-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isActive ? 7.8 : 5.8}" fill="${col}" stroke="#ffffff" stroke-width="${isActive ? 2.2 : 1.4}" />
+        ${prepTag ? `<text x="${x.toFixed(1)}" y="${(y - 11).toFixed(1)}" text-anchor="middle" fill="${col}" font-size="9.5" font-weight="800">${prepTag}</text>` : ''}
+        <text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="${isActive ? '#ffffff' : (s.isFactorySop ? '#fda4af' : '#94a3b8')}" font-size="9.5" font-weight="${isActive || s.isFactorySop ? 800 : 600}" font-family="Consolas, monospace">${xLabel}</text>
+      </g>
+    `;
+  }).join('');
+
+  tempGraphSvgHost.innerHTML = `
+    <svg class="temp-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="tempGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32" />
+          <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.02" />
+        </linearGradient>
+      </defs>
+      ${gridLines}
+      <path d="${areaD}" fill="url(#tempGrad)" />
+      <path d="${lineD}" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linejoin="round" />
+      ${loopArcSvg}
+      ${nodesSvg}
+    </svg>
+  `;
+
+  tempGraphSvgHost.querySelectorAll('.step-node').forEach((g) => {
+    g.addEventListener('click', () => {
+      stopAutoPlay();
+      selectProcessStep(Number(g.dataset.stepIdx));
+    });
+  });
+}
+
+function getTankLabel(tankKey, pui) {
+  switch (tankKey) {
+    case 'PT': return pui.tankPT;
+    case 'DT1': return pui.tankDT1;
+    case 'SAMPLE': return pui.tankSample;
+    case 'DRAIN': return pui.tankDrain;
+    default: return pui.tankKier;
+  }
+}
+
+function renderProcessCard(stepObj) {
+  const pui = PROCESS_UI[currentLang] || PROCESS_UI.vi;
+  const text = stepObj.i18n[currentLang] || stepObj.i18n.vi;
+
+  procStepBadge.textContent = `STEP ${stepObj.step}`;
+  procTempBadge.textContent = `${stepObj.temp} °C`;
+  procTankBadge.textContent = getTankLabel(stepObj.tank, pui);
+  procCmdCode.textContent = `${pui.screenLabel}: ${stepObj.cmdCode}`;
+  procTitle.textContent = text.title;
+  procProgress.textContent = `${currentStepIdx + 1} / ${getActiveProcess().steps.length}`;
+
+  const taskClass =
+    stepObj.markerType === 'sop-loop'
+      ? 'task-box sop-alert'
+      : stepObj.markerType === 'man'
+        ? 'task-box man-alert'
+        : stepObj.markerType === 'alert'
+          ? 'task-box sample-alert'
+          : 'task-box';
+
+  const sopHeaderTag = stepObj.isFactorySop
+    ? `<div class="sop-pill-tag">${pui.sopTag}</div>`
+    : '';
+
+  const loopBannerHtml =
+    loopRepeatCount > 0 && stepObj.id === 'step-028'
+      ? `<div class="loop-active-banner">${pui.loopNotice} (#${loopRepeatCount})</div>`
+      : '';
+
+  const sopDecisionHtml = stepObj.isFactorySop
+    ? `
+      <div class="sop-decision-box">
+        <button id="btn-sop-repeat" type="button" class="sop-btn repeat">${pui.btnLoopRepeat}</button>
+        <button id="btn-sop-pass" type="button" class="sop-btn pass">${pui.btnLoopPass}</button>
+      </div>
+    `
+    : '';
+
+  let chemHtml = '';
+  if (stepObj.chemicals && stepObj.chemicals.length > 0) {
+    const rows = stepObj.chemicals
+      .map((c) => {
+        const isMan = c.station === 'MAN' || c.station === 'TADC';
+        const stLabel = pui.stationBadge[c.station] || c.station;
+        return `
+          <div class="chem-row${isMan ? ' is-man' : ''}">
+            <div class="chem-top">
+              <span class="station-pill st-${c.station}">Prep ${c.prep} · ${stLabel}</span>
+              <span class="chem-amount">${c.actAmount}</span>
+            </div>
+            <div class="chem-name">${c.name}</div>
+            <div class="chem-rel">Recipe: ${c.relAmount}</div>
+          </div>
+        `;
+      })
+      .join('');
+    chemHtml = `
+      <div class="recipe-section">
+        <div class="section-label">🧪 ${pui.recipeLabel}</div>
+        <div class="chem-list">${rows}</div>
+      </div>
+    `;
+  } else if (!stepObj.isFactorySop) {
+    chemHtml = `
+      <div class="recipe-section">
+        <div class="section-label">🧪 ${pui.recipeLabel}</div>
+        <div style="font-size:12px;color:#94a3b8;">${pui.noChem}</div>
+      </div>
+    `;
+  }
+
+  procCardBody.innerHTML = `
+    ${loopBannerHtml}
+    <div class="${taskClass}">
+      ${sopHeaderTag}
+      <div class="section-label">👷 ${pui.taskLabel}</div>
+      <p>${text.operatorTask}</p>
+      <div class="machine-note">${text.machineNote}</div>
+    </div>
+    ${sopDecisionHtml}
+    ${chemHtml}
+  `;
+
+  if (stepObj.isFactorySop) {
+    document.getElementById('btn-sop-repeat').addEventListener('click', () => {
+      stopAutoPlay();
+      loopRepeatCount += 1;
+      selectProcessStep(stepObj.loopTargetStepIndex);
+    });
+    document.getElementById('btn-sop-pass').addEventListener('click', () => {
+      stopAutoPlay();
+      loopRepeatCount = 0;
+      selectProcessStep(currentStepIdx + 1);
+    });
+  }
+
+  procCardBody.scrollTop = 0;
+  processCard.classList.remove('closed');
+}
+
+function selectProcessStep(idx) {
+  const steps = getActiveProcess().steps;
+  const len = steps.length;
+  currentStepIdx = (idx + len) % len;
+  const stepObj = steps[currentStepIdx];
+  sceneMgr.applyProcessStep(stepObj);
+  updateProcessSubtabUI();
+  renderTempGraph();
+  renderProcessCard(stepObj);
+}
+
+function stopAutoPlay() {
+  if (autoPlayTimer) {
+    clearInterval(autoPlayTimer);
+    autoPlayTimer = null;
+  }
+  btnProcPlay.classList.remove('playing');
+  const pui = PROCESS_UI[currentLang] || PROCESS_UI.vi;
+  btnProcPlay.innerHTML = `▶ <span id="lbl-play">${pui.playBtn}</span>`;
+}
+
+function toggleAutoPlay() {
+  const pui = PROCESS_UI[currentLang] || PROCESS_UI.vi;
+  if (autoPlayTimer) {
+    stopAutoPlay();
+    return;
+  }
+  btnProcPlay.classList.add('playing');
+  btnProcPlay.innerHTML = `⏸ <span id="lbl-play">${pui.pauseBtn}</span>`;
+  autoPlayTimer = setInterval(() => {
+    selectProcessStep(currentStepIdx + 1);
+  }, 4200);
+}
+
+btnProcPrev.addEventListener('click', () => {
+  stopAutoPlay();
+  selectProcessStep(currentStepIdx - 1);
+});
+btnProcNext.addEventListener('click', () => {
+  stopAutoPlay();
+  selectProcessStep(currentStepIdx + 1);
+});
+btnProcPlay.addEventListener('click', toggleAutoPlay);
+btnCloseProcCard.addEventListener('click', () => processCard.classList.add('closed'));
+btnToggleGraph.addEventListener('click', () => {
+  const collapsed = tempGraphWrap.classList.toggle('collapsed');
+  btnToggleGraph.textContent = collapsed ? '▴' : '▾';
+});
+subtabBleach.addEventListener('click', () => setActiveSubProcess('bleaching'));
+subtabDye.addEventListener('click', () => setActiveSubProcess('dyeing'));
+subtabWash.addEventListener('click', () => setActiveSubProcess('washing'));
+
+// === Structure Mode Handlers ===
 function handleComponentSelected(comp) {
   selectedComponentRaw = comp;
   renderComponentList();
@@ -158,7 +554,6 @@ function handleComponentSelected(comp) {
     return;
   }
 
-  // Automatically trigger matching 3D simulation for this component
   const action = COMPONENT_AUTO_ACTION[comp.id];
   if (action) {
     applyProcessMode(action.mode, false);
@@ -172,7 +567,6 @@ function handleComponentSelected(comp) {
   renderInspector(comp);
 }
 
-// === Render Category Pills ===
 function renderCategories() {
   const ui = getUI(currentLang);
   categoryTabs.innerHTML = '';
@@ -190,7 +584,6 @@ function renderCategories() {
   });
 }
 
-// === Render Sidebar Component List ===
 function renderComponentList() {
   const ui = getUI(currentLang);
   const q = searchQuery.trim().toLowerCase();
@@ -234,7 +627,6 @@ function renderComponentList() {
   });
 }
 
-// === Render Clean On-Demand Inspector Card ===
 function renderInspector(rawComp) {
   const ui = getUI(currentLang);
   const comp = getLocalizedComponent(rawComp, currentLang);
@@ -298,7 +690,6 @@ function renderInspector(rawComp) {
   inspectorPanel.classList.remove('closed');
 }
 
-// === Render Bottom Operational Mode Buttons ===
 function renderModeButtons() {
   const ui = getUI(currentLang);
   modeButtonsWrap.innerHTML = '';
@@ -332,7 +723,6 @@ function applyProcessMode(modeId, moveCamera = true) {
   }
 }
 
-// === Render Dye Color Swatches ===
 function renderColorSwatches() {
   const ui = getUI(currentLang);
   colorSwatchesWrap.innerHTML = '';
@@ -351,17 +741,13 @@ function renderColorSwatches() {
   });
 }
 
-// === Share Modal & Native Mobile Share ===
+// === Share Modal ===
 function openShare() {
   const shareUrl = window.location.href;
   const ui = getUI(currentLang);
 
-  // Use native share sheet directly on supported mobile browsers when over HTTPS
   if (navigator.share && window.isSecureContext) {
-    navigator.share({
-      title: ui.pageTitle,
-      url: shareUrl
-    }).catch(() => {});
+    navigator.share({ title: ui.pageTitle, url: shareUrl }).catch(() => {});
     return;
   }
 
@@ -388,7 +774,7 @@ btnCopyUrl.addEventListener('click', async () => {
   copyFeedback.textContent = `✓ ${ui.shareCopied}`;
 });
 
-// === Controls ===
+// === General Controls ===
 searchInput.addEventListener('input', (e) => {
   searchQuery = e.target.value;
   renderComponentList();
@@ -417,13 +803,11 @@ btnHotspots.addEventListener('click', () => {
 });
 
 btnReset.addEventListener('click', () => {
-  sceneMgr.clearSelection();
+  if (currentView === 'structure') sceneMgr.clearSelection();
   sceneMgr.resetCamera();
 });
 
-btnCloseInspector.addEventListener('click', () => {
-  sceneMgr.clearSelection();
-});
+btnCloseInspector.addEventListener('click', () => sceneMgr.clearSelection());
 
 function stepComponent(delta) {
   const currentIdx = selectedComponentRaw
@@ -440,16 +824,23 @@ window.addEventListener('keydown', (e) => {
   if (document.activeElement === searchInput) return;
   if (e.key === 'Escape') {
     shareModal.classList.add('hidden');
-    sceneMgr.clearSelection();
-    leftSidebar.classList.add('collapsed');
-    btnToggleSidebar.classList.remove('active');
-  } else if (e.key === 'ArrowRight' && selectedComponentRaw) {
-    stepComponent(1);
-  } else if (e.key === 'ArrowLeft' && selectedComponentRaw) {
-    stepComponent(-1);
+    if (currentView === 'structure') {
+      sceneMgr.clearSelection();
+      leftSidebar.classList.add('collapsed');
+      btnToggleSidebar.classList.remove('active');
+    } else {
+      processCard.classList.add('closed');
+    }
+  } else if (e.key === 'ArrowRight') {
+    if (currentView === 'process') { stopAutoPlay(); selectProcessStep(currentStepIdx + 1); }
+    else if (selectedComponentRaw) stepComponent(1);
+  } else if (e.key === 'ArrowLeft') {
+    if (currentView === 'process') { stopAutoPlay(); selectProcessStep(currentStepIdx - 1); }
+    else if (selectedComponentRaw) stepComponent(-1);
   }
 });
 
-// === Initial Clean Boot ===
+// === Boot ===
 applyProcessMode('io', false);
 setLanguage(currentLang);
+setAppView(currentView);
