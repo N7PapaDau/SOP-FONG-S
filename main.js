@@ -72,8 +72,8 @@ const colorSwatchesWrap = document.getElementById('color-swatches');
 
 const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
 const btnCloseSidebar = document.getElementById('btn-close-sidebar');
-const tabModeStruct = document.getElementById('tab-mode-struct');
-const tabModeProcess = document.getElementById('tab-mode-process');
+const brandBadgeMain = document.getElementById('brand-badge-main');
+const btnExitProgram = document.getElementById('btn-exit-program');
 const btnXray = document.getElementById('btn-xray');
 const btnHotspots = document.getElementById('btn-hotspots');
 const btnReset = document.getElementById('btn-reset');
@@ -84,7 +84,7 @@ const btnNextPart = document.getElementById('btn-next-part');
 
 const langButtons = document.querySelectorAll('.lang-btn');
 
-// Process F401 Demo Elements
+// Process F401 Elements (Opened directly by clicking the 3D Control Cabinet / Pin 13!)
 const processDock = document.getElementById('process-dock');
 const processCard = document.getElementById('process-card');
 const procStepBadge = document.getElementById('proc-step-badge');
@@ -98,6 +98,7 @@ const procProgress = document.getElementById('proc-progress');
 const btnCloseProcCard = document.getElementById('btn-close-proc-card');
 const btnProcPrev = document.getElementById('btn-proc-prev');
 const btnProcNext = document.getElementById('btn-proc-next');
+const btnCabinetInfo = document.getElementById('btn-cabinet-info');
 const btnCabinetView = document.getElementById('btn-cabinet-view');
 const btnToggleGraph = document.getElementById('btn-toggle-graph');
 const tempGraphWrap = document.getElementById('temp-graph-wrap');
@@ -163,6 +164,11 @@ function getHmiLabels() {
 const sceneMgr = new FongsSceneManager(canvasContainer, hotspotLayer, {
   onSelect: (comp) => {
     if (currentView === 'process') return;
+    // Unified UX: Clicking Hotspot 13 or the 3D Control Cabinet opens the F401 Program directly!
+    if (comp && comp.id === 'control-cabinet') {
+      setAppView('process');
+      return;
+    }
     handleComponentSelected(comp);
   },
   onXRayAutoChange: (enabled) => {
@@ -171,6 +177,8 @@ const sceneMgr = new FongsSceneManager(canvasContainer, hotspotLayer, {
   },
   onHmiTouch: (hit) => {
     if (currentView !== 'process') return;
+    // Always dismiss hardware cabinet info card if user interacts with the 3D touchscreen
+    inspectorPanel.classList.add('closed');
     if (hit.zone === 'prev') {
       selectProcessStep(currentStepIdx - 1, { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned });
     } else if (hit.zone === 'next') {
@@ -211,25 +219,23 @@ function updateCabinetButtonUI() {
   btnCabinetView.title = sui.cabinetTitle;
 }
 
-// === App View Switcher: Machine Structure vs F401 Process Demo ===
+// === Unified Single-Space View Switcher (Machine Overview <-> Control Cabinet Program) ===
 function setAppView(view) {
   currentView = view;
   const isProcess = view === 'process';
 
-  tabModeStruct.classList.toggle('active', !isProcess);
-  tabModeProcess.classList.toggle('active', isProcess);
-
-  // Sync URL ?view=process cleanly
   const url = new URL(window.location.href);
   if (isProcess) url.searchParams.set('view', 'process');
   else url.searchParams.delete('view');
   window.history.replaceState({}, '', url.toString());
 
   if (isProcess) {
-    // Enter Tab 2: Primary view = 3D FC30EX Control Cabinet screen, Detail Card CLOSED by default!
     leftSidebar.classList.add('collapsed');
     btnToggleSidebar.classList.remove('active');
     btnToggleSidebar.style.display = 'none';
+    brandBadgeMain.classList.add('hidden');
+    btnExitProgram.classList.remove('hidden');
+
     inspectorPanel.classList.add('closed');
     simDock.classList.add('hidden');
     processDock.classList.remove('hidden');
@@ -243,8 +249,12 @@ function setAppView(view) {
     selectProcessStep(currentStepIdx, { openDetail: false, skipCameraMove: false });
   } else {
     btnToggleSidebar.style.display = '';
+    brandBadgeMain.classList.remove('hidden');
+    btnExitProgram.classList.add('hidden');
+
     processDock.classList.add('hidden');
     processCard.classList.add('closed');
+    inspectorPanel.classList.add('closed');
     processDetailOpen = false;
     simDock.classList.remove('hidden');
     hotspotsOn = true;
@@ -260,8 +270,7 @@ function setAppView(view) {
   }
 }
 
-tabModeStruct.addEventListener('click', () => setAppView('structure'));
-tabModeProcess.addEventListener('click', () => setAppView('process'));
+btnExitProgram.addEventListener('click', () => setAppView('structure'));
 
 // === Language Switching ===
 function setLanguage(lang) {
@@ -276,11 +285,12 @@ function setLanguage(lang) {
 
   const ui = getUI(lang);
   const pui = PROCESS_UI[lang] || PROCESS_UI.vi;
+  const sui = SUBSTEP_UI[lang] || SUBSTEP_UI.vi;
   document.title = ui.pageTitle;
 
   document.getElementById('lbl-menu').textContent = ui.menuBtn;
-  document.getElementById('lbl-mode-struct').textContent = pui.modeStruct;
-  document.getElementById('lbl-mode-process').textContent = pui.modeProcess;
+  document.getElementById('lbl-back-machine').textContent = sui.backMachineBtn;
+  document.getElementById('lbl-cab-info').textContent = sui.cabInfoBtn;
   document.getElementById('lbl-xray').textContent = ui.xrayBtn;
   document.getElementById('lbl-hotspots').textContent = ui.hotspotsBtn;
   document.getElementById('lbl-reset').textContent = ui.resetBtn;
@@ -334,6 +344,9 @@ function setLanguage(lang) {
     if (processDetailOpen) {
       renderProcessCard(getActiveProcess().steps[currentStepIdx]);
     }
+  } else {
+    // Keep the idle 3D Control Cabinet CTA text translated in sync!
+    sceneMgr.setProcessMode(activeModeId, sui.hmiIdleCta);
   }
 }
 
@@ -699,6 +712,22 @@ btnProcPrev.addEventListener('click', () => {
 btnProcNext.addEventListener('click', () => {
   selectProcessStep(currentStepIdx + 1, { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned });
 });
+btnCabinetInfo.addEventListener('click', () => {
+  const cabComp = MACHINE_COMPONENTS.find((c) => c.id === 'control-cabinet');
+  if (!cabComp) return;
+  const isAlreadyOpen = !inspectorPanel.classList.contains('closed');
+  if (isAlreadyOpen) {
+    inspectorPanel.classList.add('closed');
+    if (cabinetViewPinned) sceneMgr.focusControlCabinet(false);
+    return;
+  }
+  processDetailOpen = false;
+  processCard.classList.add('closed');
+  sceneMgr.setHmiDetailOpen(false, getHmiLabels());
+  selectedComponentRaw = cabComp;
+  renderInspector(cabComp);
+  if (cabinetViewPinned) sceneMgr.focusControlCabinet(true);
+});
 btnCabinetView.addEventListener('click', () => {
   cabinetViewPinned = !cabinetViewPinned;
   updateCabinetButtonUI();
@@ -884,7 +913,8 @@ function applyProcessMode(modeId, moveCamera = true) {
   if (!mode) return;
   activeModeId = modeId;
 
-  sceneMgr.setProcessMode(modeId);
+  const sui = SUBSTEP_UI[currentLang] || SUBSTEP_UI.vi;
+  sceneMgr.setProcessMode(modeId, sui.hmiIdleCta);
   renderModeButtons();
 
   if (moveCamera && modeId === 'loading') {
@@ -976,11 +1006,22 @@ btnHotspots.addEventListener('click', () => {
 });
 
 btnReset.addEventListener('click', () => {
-  if (currentView === 'structure') sceneMgr.clearSelection();
+  if (currentView === 'process') {
+    setAppView('structure');
+    return;
+  }
+  sceneMgr.clearSelection();
   sceneMgr.resetCamera();
 });
 
-btnCloseInspector.addEventListener('click', () => sceneMgr.clearSelection());
+btnCloseInspector.addEventListener('click', () => {
+  inspectorPanel.classList.add('closed');
+  if (currentView === 'process') {
+    if (cabinetViewPinned) sceneMgr.focusControlCabinet(false);
+    return;
+  }
+  sceneMgr.clearSelection();
+});
 
 function stepComponent(delta) {
   const currentIdx = selectedComponentRaw
@@ -1001,8 +1042,11 @@ window.addEventListener('keydown', (e) => {
       sceneMgr.clearSelection();
       leftSidebar.classList.add('collapsed');
       btnToggleSidebar.classList.remove('active');
-    } else {
+    } else if (processDetailOpen || !inspectorPanel.classList.contains('closed')) {
       setProcessDetailOpen(false);
+      inspectorPanel.classList.add('closed');
+    } else {
+      setAppView('structure');
     }
   } else if (e.key === 'ArrowRight') {
     if (currentView === 'process') { selectProcessStep(currentStepIdx + 1, { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned }); }

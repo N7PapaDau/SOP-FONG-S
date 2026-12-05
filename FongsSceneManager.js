@@ -158,12 +158,12 @@ export class FongsSceneManager {
     MACHINE_COMPONENTS.forEach((comp) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'hotspot-pin';
+      btn.className = comp.id === 'control-cabinet' ? 'hotspot-pin pin-cabinet' : 'hotspot-pin';
       btn.dataset.id = comp.id;
       btn.style.setProperty('--pin-color', comp.tagColor);
       btn.innerHTML = `
         <span class="pin-pulse"></span>
-        <span class="pin-code">${comp.code}</span>
+        <span class="pin-code">${comp.id === 'control-cabinet' ? '🖥️ 13' : comp.code}</span>
         <span class="pin-tooltip">${comp.name}</span>
       `;
       btn.addEventListener('click', (e) => {
@@ -412,15 +412,16 @@ export class FongsSceneManager {
     this.machine.flowParticleMat.color.copy(this.currentColor).lerp(new THREE.Color('#ffffff'), 0.35);
   }
 
-  setProcessMode(modeId) {
+  setProcessMode(modeId, idleCta = null) {
     const mode = PROCESS_MODES.find((m) => m.id === modeId);
     if (!mode) return;
     this.currentMode = mode;
     this.customFlowMode = null;
     this.activeHmiProcess = null;
+    if (idleCta) this._lastIdleCta = idleCta;
 
     // Update live FC30EX HMI canvas display
-    this.machine.hmi.update(mode);
+    this.machine.hmi.update({ ...mode, idleCta: this._lastIdleCta });
 
     // Update Stack Light Beacon on top of FC30EX cabinet
     const { beaconGreenMat, beaconAmberMat, beaconRedMat, valveIndicatorMats } = this.machine.animRefs;

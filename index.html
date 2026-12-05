@@ -24,16 +24,16 @@
       <div id="hotspot-layer"></div>
     </div>
 
-    <!-- Minimal Floating Top Bar -->
+    <!-- Minimal Floating Top Bar (Unified single-space 3D!) -->
     <header id="top-bar">
       <div class="brand-pill">
         <button id="btn-toggle-sidebar" class="pill-btn" title="Danh mục">
           ☰ <span id="lbl-menu">Danh mục</span>
         </button>
-        <div class="mode-switch" role="tablist" aria-label="App View">
-          <button id="tab-mode-struct" type="button" class="switch-btn active">🔧 <span id="lbl-mode-struct">Cấu tạo</span></button>
-          <button id="tab-mode-process" type="button" class="switch-btn">📈 <span id="lbl-mode-process">Quy trình F401</span></button>
-        </div>
+        <div id="brand-badge-main" class="brand-badge">FONG'S ALLWIN 3D</div>
+        <button id="btn-exit-program" type="button" class="back-machine-btn hidden">
+          ← <span id="lbl-back-machine">Quay lại máy 3D</span>
+        </button>
       </div>
 
       <!-- 3-Language Switcher: Vietnam / Bangladesh / Korea -->
@@ -146,6 +146,7 @@
             <i class="g-dot alert"></i><span id="lbl-leg-alert">Sample</span>
             <i class="g-dot sop"></i><span id="lbl-leg-sop">SOP Lặp</span>
           </span>
+          <button id="btn-cabinet-info" type="button" class="proc-info-btn" title="Xem cấu tạo Tủ điều khiển 13">ℹ️ <span id="lbl-cab-info">Tủ 13</span></button>
           <button id="btn-cabinet-view" type="button" class="proc-cabinet-btn active" title="Chuyển giữa Màn hình tủ điều khiển FC30EX và toàn bộ máy 3D">🖥️ <span id="lbl-cabinet">Màn hình tủ</span></button>
           <button id="btn-toggle-graph" type="button" class="proc-mini-btn" title="Thu gọn/Mở biểu đồ">▾</button>
         </div>

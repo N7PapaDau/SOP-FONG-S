@@ -222,26 +222,23 @@ function createHMIScreen() {
       ctx.fillText(c.value, c.x + 18, c.y + 88);
     });
 
-    // Mini temperature curve graph
-    ctx.fillStyle = '#0d1b2e';
-    ctx.fillRect(24, 428, 720, 124);
-    ctx.strokeStyle = '#1e3a5f';
-    ctx.strokeRect(24, 428, 720, 124);
-
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 4;
+    // Bottom interactive CTA button visible on the 3D cabinet from the machine overview!
+    ctx.fillStyle = '#0284c7';
     ctx.beginPath();
-    ctx.moveTo(42, 534);
-    ctx.lineTo(190, 534);
-    ctx.lineTo(320, 468);
-    ctx.lineTo(540, 468);
-    ctx.lineTo(650, 510);
-    ctx.lineTo(724, 510);
+    ctx.roundRect(24, 434, 720, 114, 14);
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 4;
     ctx.stroke();
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '18px sans-serif';
-    ctx.fillText('FUZZY LOGIC ±0.3°C · ILC ACTIVE · AIR+ READY', 42, 456);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 31px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(state.idleCta || '▶ CHẠM MỞ QUY TRÌNH F401', 384, 496);
+    ctx.fillStyle = '#bae6fd';
+    ctx.font = 'bold 19px Consolas, monospace';
+    ctx.fillText('PROC 9999 · BLEACHING | DYEING | WASHING', 384, 530);
+    ctx.textAlign = 'left';
 
     tex.needsUpdate = true;
   }
