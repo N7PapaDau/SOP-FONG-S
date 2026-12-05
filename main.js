@@ -99,7 +99,6 @@ const btnCloseProcCard = document.getElementById('btn-close-proc-card');
 const btnProcPrev = document.getElementById('btn-proc-prev');
 const btnProcNext = document.getElementById('btn-proc-next');
 const btnCabinetView = document.getElementById('btn-cabinet-view');
-const btnProcPlay = document.getElementById('btn-proc-play');
 const btnToggleGraph = document.getElementById('btn-toggle-graph');
 const tempGraphWrap = document.getElementById('temp-graph-wrap');
 const stepIconStrip = document.getElementById('step-icon-strip');
@@ -135,12 +134,12 @@ let activeColorHex = DYE_HEXES[0];
 let xrayOn = false;
 let hotspotsOn = true;
 
-// Process State
+// Process State (Manual interactive HMI simulator — NO auto-run, detail panel CLOSED until tapped!)
 let currentStepIdx = 0;
 let activeSubStepIdx = 0;
-let cabinetViewPinned = false;
+let cabinetViewPinned = true;
+let processDetailOpen = false;
 let loopRepeatCount = 0;
-let autoPlayTimer = null;
 
 function getActiveProcess() {
   return F401_PROCESSES[activeProcessKey] || F401_PROCESSES.bleaching;
@@ -148,6 +147,16 @@ function getActiveProcess() {
 
 function getStepDetail(stepObj) {
   return F401_STEP_DETAILS[stepObj.id] || { icon: 'runtime', subSteps: [] };
+}
+
+function getHmiLabels() {
+  const sui = SUBSTEP_UI[currentLang] || SUBSTEP_UI.vi;
+  return {
+    prevLabel: sui.hmiPrev,
+    nextLabel: sui.hmiNext,
+    detailOpenLabel: sui.hmiDetailOpen,
+    detailCloseLabel: sui.hmiDetailClose
+  };
 }
 
 // Initialize 3D Scene
@@ -160,12 +169,47 @@ const sceneMgr = new FongsSceneManager(canvasContainer, hotspotLayer, {
     xrayOn = enabled;
     btnXray.classList.toggle('active', xrayOn);
   },
-  onSubStepTick: (subIdx) => {
+  onHmiTouch: (hit) => {
     if (currentView !== 'process') return;
-    activeSubStepIdx = subIdx;
-    syncActiveSubStepHighlight();
+    if (hit.zone === 'prev') {
+      selectProcessStep(currentStepIdx - 1, { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned });
+    } else if (hit.zone === 'next') {
+      selectProcessStep(currentStepIdx + 1, { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned });
+    } else if (hit.zone === 'detail' || hit.zone === 'screen') {
+      setProcessDetailOpen(!processDetailOpen);
+    } else if (hit.zone === 'substep') {
+      activeSubStepIdx = hit.subIdx;
+      sceneMgr.setActiveSubStep(hit.subIdx, null);
+      setProcessDetailOpen(true);
+      syncActiveSubStepHighlight();
+    } else if (hit.zone === 'outside' && processDetailOpen) {
+      setProcessDetailOpen(false);
+    }
   }
 });
+
+function setProcessDetailOpen(open) {
+  processDetailOpen = Boolean(open);
+  if (processDetailOpen) {
+    renderProcessCard(getActiveProcess().steps[currentStepIdx]);
+    processCard.classList.remove('closed');
+  } else {
+    processCard.classList.add('closed');
+  }
+  sceneMgr.setHmiDetailOpen(processDetailOpen, getHmiLabels());
+  if (cabinetViewPinned) {
+    sceneMgr.focusControlCabinet(processDetailOpen);
+  }
+}
+
+function updateCabinetButtonUI() {
+  const sui = SUBSTEP_UI[currentLang] || SUBSTEP_UI.vi;
+  btnCabinetView.classList.toggle('active', cabinetViewPinned);
+  btnCabinetView.innerHTML = cabinetViewPinned
+    ? `🏭 <span id="lbl-cabinet">${sui.machineBtn}</span>`
+    : `🖥️ <span id="lbl-cabinet">${sui.cabinetBtn}</span>`;
+  btnCabinetView.title = sui.cabinetTitle;
+}
 
 // === App View Switcher: Machine Structure vs F401 Process Demo ===
 function setAppView(view) {
@@ -182,7 +226,7 @@ function setAppView(view) {
   window.history.replaceState({}, '', url.toString());
 
   if (isProcess) {
-    // Cleanly switch out Structure UI and open Process Demo
+    // Enter Tab 2: Primary view = 3D FC30EX Control Cabinet screen, Detail Card CLOSED by default!
     leftSidebar.classList.add('collapsed');
     btnToggleSidebar.classList.remove('active');
     btnToggleSidebar.style.display = 'none';
@@ -191,12 +235,17 @@ function setAppView(view) {
     processDock.classList.remove('hidden');
     sceneMgr.setHotspotsVisible(false);
     btnHotspots.classList.remove('active');
-    selectProcessStep(currentStepIdx);
+
+    cabinetViewPinned = true;
+    processDetailOpen = false;
+    processCard.classList.add('closed');
+    updateCabinetButtonUI();
+    selectProcessStep(currentStepIdx, { openDetail: false, skipCameraMove: false });
   } else {
-    stopAutoPlay();
     btnToggleSidebar.style.display = '';
     processDock.classList.add('hidden');
     processCard.classList.add('closed');
+    processDetailOpen = false;
     simDock.classList.remove('hidden');
     hotspotsOn = true;
     sceneMgr.setHotspotsVisible(true);
@@ -252,10 +301,7 @@ function setLanguage(lang) {
   document.getElementById('lbl-leg-auto').textContent = pui.legendAuto;
   document.getElementById('lbl-leg-alert').textContent = pui.legendAlert;
   document.getElementById('lbl-leg-sop').textContent = pui.legendSop;
-  const sui = SUBSTEP_UI[lang] || SUBSTEP_UI.vi;
-  document.getElementById('lbl-cabinet').textContent = sui.cabinetBtn;
-  btnCabinetView.title = sui.cabinetTitle;
-  document.getElementById('lbl-play').textContent = autoPlayTimer ? pui.pauseBtn : pui.playBtn;
+  updateCabinetButtonUI();
 
   // Share modal labels
   document.getElementById('lbl-share-title').textContent = ui.shareTitle;
@@ -284,7 +330,10 @@ function setLanguage(lang) {
     updateProcessSubtabUI();
     renderStepIconStrip();
     renderTempGraph();
-    renderProcessCard(getActiveProcess().steps[currentStepIdx]);
+    sceneMgr.setHmiDetailOpen(processDetailOpen, getHmiLabels());
+    if (processDetailOpen) {
+      renderProcessCard(getActiveProcess().steps[currentStepIdx]);
+    }
   }
 }
 
@@ -303,7 +352,6 @@ function updateProcessSubtabUI() {
 
 function setActiveSubProcess(procKey) {
   if (!F401_PROCESSES[procKey]) return;
-  stopAutoPlay();
   activeProcessKey = procKey;
   currentStepIdx = 0;
   loopRepeatCount = 0;
@@ -314,7 +362,7 @@ function setActiveSubProcess(procKey) {
   window.history.replaceState({}, '', url.toString());
 
   updateProcessSubtabUI();
-  selectProcessStep(0);
+  selectProcessStep(0, { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned });
 }
 
 function renderTempGraph() {
@@ -402,8 +450,7 @@ function renderTempGraph() {
 
   tempGraphSvgHost.querySelectorAll('.step-node').forEach((g) => {
     g.addEventListener('click', () => {
-      stopAutoPlay();
-      selectProcessStep(Number(g.dataset.stepIdx));
+      selectProcessStep(Number(g.dataset.stepIdx), { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned });
     });
   });
 }
@@ -439,8 +486,7 @@ function renderStepIconStrip() {
       ${tag ? `<span class="si-tag">${tag}</span>` : ''}
     `;
     btn.addEventListener('click', () => {
-      stopAutoPlay();
-      selectProcessStep(idx);
+      selectProcessStep(idx, { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned });
     });
     stepIconStrip.appendChild(btn);
   });
@@ -598,22 +644,19 @@ function renderProcessCard(stepObj) {
 
   if (stepObj.isFactorySop) {
     document.getElementById('btn-sop-repeat').addEventListener('click', () => {
-      stopAutoPlay();
       loopRepeatCount += 1;
-      selectProcessStep(stepObj.loopTargetStepIndex);
+      selectProcessStep(stepObj.loopTargetStepIndex, { openDetail: true, skipCameraMove: false });
     });
     document.getElementById('btn-sop-pass').addEventListener('click', () => {
-      stopAutoPlay();
       loopRepeatCount = 0;
-      selectProcessStep(currentStepIdx + 1);
+      selectProcessStep(currentStepIdx + 1, { openDetail: true, skipCameraMove: false });
     });
   }
 
   procCardBody.scrollTop = 0;
-  processCard.classList.remove('closed');
 }
 
-function selectProcessStep(idx) {
+function selectProcessStep(idx, opts = {}) {
   const proc = getActiveProcess();
   const steps = proc.steps;
   const len = steps.length;
@@ -621,7 +664,10 @@ function selectProcessStep(idx) {
   activeSubStepIdx = 0;
   const stepObj = steps[currentStepIdx];
   const det = getStepDetail(stepObj);
+  const openDetail = typeof opts.openDetail === 'boolean' ? opts.openDetail : processDetailOpen;
+  processDetailOpen = openDetail;
 
+  const hmiLabels = getHmiLabels();
   sceneMgr.applyProcessStep(stepObj, {
     mainIcon: det.icon,
     subSteps: det.subSteps,
@@ -630,57 +676,39 @@ function selectProcessStep(idx) {
     tempMin: proc.tempMin,
     tempMax: proc.tempMax,
     stepIdx: currentStepIdx,
-    keepCabinetView: cabinetViewPinned
+    keepCabinetView: cabinetViewPinned,
+    skipCameraMove: Boolean(opts.skipCameraMove),
+    detailOpen: processDetailOpen,
+    ...hmiLabels
   });
 
   updateProcessSubtabUI();
   renderStepIconStrip();
   renderTempGraph();
-  renderProcessCard(stepObj);
-}
-
-function stopAutoPlay() {
-  if (autoPlayTimer) {
-    clearInterval(autoPlayTimer);
-    autoPlayTimer = null;
+  if (processDetailOpen) {
+    renderProcessCard(stepObj);
+    processCard.classList.remove('closed');
+  } else {
+    processCard.classList.add('closed');
   }
-  btnProcPlay.classList.remove('playing');
-  const pui = PROCESS_UI[currentLang] || PROCESS_UI.vi;
-  btnProcPlay.innerHTML = `▶ <span id="lbl-play">${pui.playBtn}</span>`;
-}
-
-function toggleAutoPlay() {
-  const pui = PROCESS_UI[currentLang] || PROCESS_UI.vi;
-  if (autoPlayTimer) {
-    stopAutoPlay();
-    return;
-  }
-  btnProcPlay.classList.add('playing');
-  btnProcPlay.innerHTML = `⏸ <span id="lbl-play">${pui.pauseBtn}</span>`;
-  autoPlayTimer = setInterval(() => {
-    selectProcessStep(currentStepIdx + 1);
-  }, 4200);
 }
 
 btnProcPrev.addEventListener('click', () => {
-  stopAutoPlay();
-  selectProcessStep(currentStepIdx - 1);
+  selectProcessStep(currentStepIdx - 1, { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned });
 });
 btnProcNext.addEventListener('click', () => {
-  stopAutoPlay();
-  selectProcessStep(currentStepIdx + 1);
+  selectProcessStep(currentStepIdx + 1, { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned });
 });
 btnCabinetView.addEventListener('click', () => {
   cabinetViewPinned = !cabinetViewPinned;
-  btnCabinetView.classList.toggle('active', cabinetViewPinned);
+  updateCabinetButtonUI();
   if (cabinetViewPinned) {
-    sceneMgr.focusControlCabinet();
+    sceneMgr.focusControlCabinet(processDetailOpen);
   } else {
-    selectProcessStep(currentStepIdx);
+    selectProcessStep(currentStepIdx, { openDetail: processDetailOpen, skipCameraMove: false });
   }
 });
-btnProcPlay.addEventListener('click', toggleAutoPlay);
-btnCloseProcCard.addEventListener('click', () => processCard.classList.add('closed'));
+btnCloseProcCard.addEventListener('click', () => setProcessDetailOpen(false));
 btnToggleGraph.addEventListener('click', () => {
   const collapsed = tempGraphWrap.classList.toggle('collapsed');
   btnToggleGraph.textContent = collapsed ? '▴' : '▾';
@@ -974,13 +1002,13 @@ window.addEventListener('keydown', (e) => {
       leftSidebar.classList.add('collapsed');
       btnToggleSidebar.classList.remove('active');
     } else {
-      processCard.classList.add('closed');
+      setProcessDetailOpen(false);
     }
   } else if (e.key === 'ArrowRight') {
-    if (currentView === 'process') { stopAutoPlay(); selectProcessStep(currentStepIdx + 1); }
+    if (currentView === 'process') { selectProcessStep(currentStepIdx + 1, { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned }); }
     else if (selectedComponentRaw) stepComponent(1);
   } else if (e.key === 'ArrowLeft') {
-    if (currentView === 'process') { stopAutoPlay(); selectProcessStep(currentStepIdx - 1); }
+    if (currentView === 'process') { selectProcessStep(currentStepIdx - 1, { openDetail: processDetailOpen, skipCameraMove: cabinetViewPinned }); }
     else if (selectedComponentRaw) stepComponent(-1);
   }
 });

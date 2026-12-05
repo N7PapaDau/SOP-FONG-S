@@ -4,21 +4,36 @@
 export const SUBSTEP_UI = {
   vi: {
     subStepsLabel: 'Các bước phụ chi tiết bên trong (PLC FC30EX)',
-    cabinetBtn: 'Tủ điều khiển',
-    cabinetTitle: 'Zoom sát vào màn hình 3D tủ điều khiển FC30EX đang chạy',
-    runningTag: 'ĐANG CHẠY'
+    cabinetBtn: 'Màn hình tủ',
+    machineBtn: 'Xem máy 3D',
+    cabinetTitle: 'Chuyển góc nhìn giữa Màn hình tủ điều khiển FC30EX và toàn bộ máy 3D',
+    runningTag: 'ĐANG CHỌN',
+    hmiPrev: '◄ LÙI',
+    hmiNext: 'TIẾP ►',
+    hmiDetailOpen: 'ℹ CHẠM MÀN HÌNH XEM CHI TIẾT',
+    hmiDetailClose: '✕ ĐÓNG CHI TIẾT'
   },
   bn: {
     subStepsLabel: 'বিস্তারিত সাব-স্টেপ তালিকা (PLC FC30EX)',
-    cabinetBtn: 'কন্ট্রোল প্যানেল',
-    cabinetTitle: '3D কন্ট্রোল ক্যাবিনেট FC30EX স্ক্রিন কাছে দেখুন',
-    runningTag: 'চলমান'
+    cabinetBtn: 'কন্ট্রোল স্ক্রিন',
+    machineBtn: '3D মেশিন',
+    cabinetTitle: 'FC30EX কন্ট্রোল স্ক্রিন এবং 3D মেশিন ভিউ পরিবর্তন করুন',
+    runningTag: 'নির্বাচিত',
+    hmiPrev: '◄ আগে',
+    hmiNext: 'পরে ►',
+    hmiDetailOpen: 'ℹ বিস্তারিত দেখতে টাচ করুন',
+    hmiDetailClose: '✕ বিস্তারিত বন্ধ'
   },
   ko: {
-    subStepsLabel: '세부 하위 스텝 (PLC FC30EX 내부 실행)',
+    subStepsLabel: '세부 하위 스텝 (PLC FC30EX 내부)',
     cabinetBtn: '제어반 화면',
-    cabinetTitle: '3D FC30EX 제어반 화면 확대 보기',
-    runningTag: '실행중'
+    machineBtn: '3D 설비 보기',
+    cabinetTitle: 'FC30EX 제어반 화면과 전체 3D 설비 화면 전환',
+    runningTag: '선택됨',
+    hmiPrev: '◄ 이전',
+    hmiNext: '다음 ►',
+    hmiDetailOpen: 'ℹ 화면 터치: 상세 보기',
+    hmiDetailClose: '✕ 상세 닫기'
   }
 };
 

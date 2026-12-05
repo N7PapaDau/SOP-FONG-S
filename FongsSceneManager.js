@@ -193,6 +193,19 @@ export class FongsSceneManager {
       this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
       this.raycaster.setFromCamera(this.pointer, this.camera);
+
+      // Interactive hover zones directly on the 3D FC30EX Control Cabinet screen in Process Mode
+      if (this.activeHmiProcess && this.machine.hmiScreenMesh) {
+        const screenHits = this.raycaster.intersectObject(this.machine.hmiScreenMesh, false);
+        const zone = screenHits.length > 0 ? this._classifyHmiUv(screenHits[0].uv).zone : null;
+        if (zone !== this.activeHmiProcess.hoverZone) {
+          this.activeHmiProcess.hoverZone = zone;
+          this.machine.hmi.updateProcess(this.activeHmiProcess);
+        }
+        dom.style.cursor = zone ? 'pointer' : 'grab';
+        return;
+      }
+
       const hits = this.raycaster.intersectObjects(this.machine.root.children, true);
       const hitComp = this._extractComponentId(hits);
 
@@ -211,6 +224,24 @@ export class FongsSceneManager {
       this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       this.raycaster.setFromCamera(this.pointer, this.camera);
+
+      // In Process Mode: clicking directly on the 3D FC30EX screen drives Prev / Next / Sub-step / Details!
+      if (this.activeHmiProcess && this.machine.hmiScreenMesh) {
+        const screenHits = this.raycaster.intersectObject(this.machine.hmiScreenMesh, false);
+        if (screenHits.length > 0 && screenHits[0].uv) {
+          const hit = this._classifyHmiUv(screenHits[0].uv);
+          if (this.callbacks.onHmiTouch) {
+            this.callbacks.onHmiTouch(hit);
+          }
+          return;
+        }
+        // Tapping outside the 3D screen closes detail card if open
+        if (this.callbacks.onHmiTouch) {
+          this.callbacks.onHmiTouch({ zone: 'outside' });
+        }
+        return;
+      }
+
       const hits = this.raycaster.intersectObjects(this.machine.root.children, true);
       const hitId = this._extractComponentId(hits);
       if (hitId) {
@@ -450,7 +481,7 @@ export class FongsSceneManager {
             ? '#eab308'
             : '#0ea5e9';
 
-    // Store rich live HMI state so the 3D Control Cabinet screen animates continuously!
+    // Store rich HMI state for the interactive 3D Control Cabinet touchscreen (manual control, no auto-run)
     this.activeHmiProcess = {
       step: stepObj.step,
       cmdCode: stepObj.cmdCode,
@@ -467,8 +498,12 @@ export class FongsSceneManager {
       tempMin: options.tempMin || 15,
       tempMax: options.tempMax || 110,
       stepIdx: options.stepIdx || 0,
-      subProgress: 0.12,
-      elapsed: this.clock.elapsedTime
+      detailOpen: Boolean(options.detailOpen),
+      prevLabel: options.prevLabel || '◄ LÙI',
+      nextLabel: options.nextLabel || 'TIẾP ►',
+      detailOpenLabel: options.detailOpenLabel || 'ℹ CHẠM XEM CHI TIẾT',
+      detailCloseLabel: options.detailCloseLabel || '✕ ĐÓNG CHI TIẾT',
+      hoverZone: null
     };
     this.machine.hmi.updateProcess(this.activeHmiProcess);
 
@@ -485,12 +520,14 @@ export class FongsSceneManager {
       valveIndicatorMats.steam.emissiveIntensity = heating ? 1.1 : 0;
     }
 
-    // If user pinned the camera on the 3D Control Cabinet screen, keep watching the live cabinet HMI!
+    // Primary view in Process Mode: keep camera cleanly framed on the 3D Control Cabinet touchscreen!
     if (options.keepCabinetView) {
       this.setXRay(Boolean(act.xray));
       if (this.callbacks.onXRayAutoChange) this.callbacks.onXRayAutoChange(Boolean(act.xray));
-      this._applyHighlight('control-cabinet');
-      this.focusControlCabinet();
+      this._clearHighlight();
+      if (!options.skipCameraMove) {
+        this.focusControlCabinet(Boolean(options.detailOpen));
+      }
       return;
     }
 
@@ -521,18 +558,54 @@ export class FongsSceneManager {
     }
   }
 
+  _classifyHmiUv(uv) {
+    const px = uv.x * 768;
+    const py = (1 - uv.y) * 576;
+
+    // Bottom interactive touch bar: [◄ LÙI] | [ℹ CHI TIẾT] | [TIẾP ►]
+    if (py >= 492 && py <= 572) {
+      if (px <= 210) return { zone: 'prev' };
+      if (px >= 558) return { zone: 'next' };
+      return { zone: 'detail' };
+    }
+
+    // Sub-step rows area (y: 204..388, 46px each)
+    if (py >= 204 && py <= 388 && this.activeHmiProcess) {
+      const subs = this.activeHmiProcess.subSteps || [];
+      const activeSub = Math.min(this.activeHmiProcess.activeSubIdx || 0, Math.max(0, subs.length - 1));
+      const startIdx = Math.max(0, Math.min(activeSub - 1, subs.length - 4));
+      const row = Math.floor((py - 204) / 46);
+      const subIdx = startIdx + row;
+      if (subIdx >= 0 && subIdx < subs.length) {
+        return { zone: 'substep', subIdx };
+      }
+    }
+
+    return { zone: 'screen' };
+  }
+
+  setHmiDetailOpen(isOpen, labels = {}) {
+    if (!this.activeHmiProcess) return;
+    this.activeHmiProcess.detailOpen = Boolean(isOpen);
+    if (labels.prevLabel) this.activeHmiProcess.prevLabel = labels.prevLabel;
+    if (labels.nextLabel) this.activeHmiProcess.nextLabel = labels.nextLabel;
+    if (labels.detailOpenLabel) this.activeHmiProcess.detailOpenLabel = labels.detailOpenLabel;
+    if (labels.detailCloseLabel) this.activeHmiProcess.detailCloseLabel = labels.detailCloseLabel;
+    this.machine.hmi.updateProcess(this.activeHmiProcess);
+  }
+
   setActiveSubStep(subIdx, focusId = null) {
     if (this.activeHmiProcess) {
       this.activeHmiProcess.activeSubIdx = subIdx;
-      this.activeHmiProcess.subProgress = 0.08;
       this.machine.hmi.updateProcess(this.activeHmiProcess);
     }
     if (focusId) {
-      this._applyHighlight(focusId);
       if (focusId === 'control-cabinet') {
-        this.focusControlCabinet();
+        this._clearHighlight();
+        this.focusControlCabinet(Boolean(this.activeHmiProcess && this.activeHmiProcess.detailOpen));
         return;
       }
+      this._applyHighlight(focusId);
       const comp = MACHINE_COMPONENTS.find((c) => c.id === focusId);
       if (comp) {
         this.flyTo(
@@ -545,16 +618,18 @@ export class FongsSceneManager {
   }
 
   /**
-   * Smoothly positions the 3D camera directly in front of the FC30EX Control Cabinet TFT screen,
-   * offset cleanly into the open left-center canvas so 100% of the screen stays clear of the right card!
+   * Smoothly frames the 3D FC30EX Control Cabinet TFT screen:
+   * - Centered when detail panel is closed (primary simulator view!)
+   * - Shifted cleanly left when detail panel opens beside it!
    */
-  focusControlCabinet() {
-    // Cabinet faces normal (-sin(0.38), 0, cos(0.38)) = (-0.37, 0, 0.93); right axis = (0.93, 0, 0.37)
+  focusControlCabinet(detailPanelOpen = false) {
     const isNarrow = (this.container.clientWidth || 1200) < 820;
-    const rightShift = isNarrow ? 0.0 : 0.28;
-    const screenWorld = new THREE.Vector3(2.46 + rightShift * 0.93, 1.50, 2.31 + rightShift * 0.37);
-    const camFront = new THREE.Vector3(1.75 + rightShift * 0.93, 1.54, 3.96 + rightShift * 0.37);
-    this.flyTo(camFront, screenWorld, 0.85);
+    const rightShift = (!isNarrow && detailPanelOpen) ? 0.28 : 0.0;
+    const distZ = (!isNarrow && detailPanelOpen) ? 3.92 : 3.58;
+    const distX = (!isNarrow && detailPanelOpen) ? 1.78 : 1.92;
+    const screenWorld = new THREE.Vector3(2.46 + rightShift * 0.93, 1.48, 2.31 + rightShift * 0.37);
+    const camFront = new THREE.Vector3(distX + rightShift * 0.93, 1.52, distZ + rightShift * 0.37);
+    this.flyTo(camFront, screenWorld, 0.72);
   }
 
   _updateHotspotPositions() {
@@ -632,24 +707,6 @@ export class FongsSceneManager {
           m.material.emissiveIntensity = pulse;
         }
       });
-    }
-
-    // 6b. Live 3D FC30EX Control Cabinet HMI animation (progress bar + blinking LEDs ~12fps)
-    if (this.activeHmiProcess && elapsed - this.hmiLastRedraw > 0.08) {
-      this.hmiLastRedraw = elapsed;
-      this.activeHmiProcess.elapsed = elapsed;
-      this.activeHmiProcess.subProgress += 0.032;
-      if (this.activeHmiProcess.subProgress >= 1.0) {
-        this.activeHmiProcess.subProgress = 0.05;
-        const subCount = (this.activeHmiProcess.subSteps || []).length;
-        if (subCount > 1) {
-          this.activeHmiProcess.activeSubIdx = (this.activeHmiProcess.activeSubIdx + 1) % subCount;
-          if (this.callbacks.onSubStepTick) {
-            this.callbacks.onSubStepTick(this.activeHmiProcess.activeSubIdx);
-          }
-        }
-      }
-      this.machine.hmi.updateProcess(this.activeHmiProcess);
     }
 
     // 7. Animated 3D Flow Particles (I->O, O->I, Dosing DT1->Kier, PT->Kier, AIR+)

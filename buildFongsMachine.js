@@ -247,7 +247,8 @@ function createHMIScreen() {
   }
 
   /**
-   * Live animated FC30EX PLC program screen running directly INSIDE the 3D Control Cabinet!
+   * Interactive FC30EX PLC Simulator screen rendered directly INSIDE the 3D Control Cabinet!
+   * Includes interactive bottom-corner touch buttons (Prev / Details / Next) & clickable sub-steps.
    */
   function drawProcess(p) {
     ctx.fillStyle = '#071120';
@@ -255,71 +256,72 @@ function createHMIScreen() {
 
     // 1. Top PLC Status Bar
     ctx.fillStyle = '#0a2944';
-    ctx.fillRect(0, 0, 768, 56);
+    ctx.fillRect(0, 0, 768, 52);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 24px "Segoe UI", sans-serif';
-    ctx.fillText(`FONG'S FC30EX  ·  F401  ·  PROC 9999`, 18, 36);
+    ctx.font = 'bold 22px "Segoe UI", sans-serif';
+    ctx.fillText(`FONG'S FC30EX  ·  F401  ·  PROC 9999`, 18, 34);
 
-    // Blinking Live Status LED pill
-    const blinkOn = Math.floor((p.elapsed || 0) * 2.5) % 2 === 0;
+    // Status pill (Manual Simulator Mode — no auto-advancing!)
     const isAlert = p.markerType === 'alert' || p.markerType === 'sop-loop' || p.markerType === 'man';
-    const ledColor = p.markerType === 'sop-loop' ? '#e11d48' : (isAlert ? '#f59e0b' : '#22c55e');
-    ctx.fillStyle = blinkOn ? ledColor : '#1e293b';
+    const pillColor = p.markerType === 'sop-loop' ? '#e11d48' : (isAlert ? '#d97706' : '#0284c7');
+    ctx.fillStyle = pillColor;
     ctx.beginPath();
-    ctx.roundRect(622, 12, 130, 32, 16);
+    ctx.roundRect(610, 10, 142, 32, 16);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 17px Consolas, monospace';
+    ctx.font = 'bold 16px Consolas, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(p.markerType === 'sop-loop' ? 'SOP STOP' : (isAlert ? 'OPERATOR' : '● RUNNING'), 687, 34);
+    const curStepNum = (p.stepIdx || 0) + 1;
+    const totalSteps = (p.curveTemps || []).length || 1;
+    ctx.fillText(`STEP ${curStepNum}/${totalSteps}`, 681, 31);
     ctx.textAlign = 'left';
 
-    // 2. Main Step Hero Panel with Vector PLC Icon
-    ctx.fillStyle = '#0e2038';
+    // 2. Main Step Hero Panel with Vector PLC Icon (tapping here opens Detail Panel!)
+    ctx.fillStyle = p.hoverZone === 'screen' ? '#132a47' : '#0e2038';
     ctx.beginPath();
-    ctx.roundRect(16, 68, 736, 108, 12);
+    ctx.roundRect(16, 62, 736, 100, 12);
     ctx.fill();
     ctx.strokeStyle = p.badgeColor || '#38bdf8';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    drawPlcIconCanvas(ctx, p.mainIcon || 'runtime', 30, 82, 78);
+    drawPlcIconCanvas(ctx, p.mainIcon || 'runtime', 28, 74, 74);
 
     ctx.fillStyle = p.badgeColor || '#38bdf8';
-    ctx.font = 'bold 21px Consolas, monospace';
-    ctx.fillText(`MAIN STEP ${p.step}   |   TANK: ${p.tank}`, 124, 105);
+    ctx.font = 'bold 19px Consolas, monospace';
+    ctx.fillText(`STEP ${p.step}   |   TANK: ${p.tank}`, 116, 96);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 26px "Segoe UI", sans-serif';
-    const mainCmd = (p.cmdCode || '').slice(0, 42);
-    ctx.fillText(mainCmd, 124, 140);
+    ctx.font = 'bold 23px "Segoe UI", sans-serif';
+    const mainCmd = (p.cmdCode || '').slice(0, 34);
+    ctx.fillText(mainCmd, 116, 132);
 
-    // Right-side live numeric gauges inside Hero Panel
+    // Right-side numeric gauges inside Hero Panel
     ctx.fillStyle = '#091526';
     ctx.beginPath();
-    ctx.roundRect(574, 80, 164, 84, 8);
+    ctx.roundRect(574, 72, 166, 80, 8);
     ctx.fill();
     ctx.fillStyle = '#fb923c';
-    ctx.font = 'bold 30px Consolas, monospace';
+    ctx.font = 'bold 28px Consolas, monospace';
     ctx.textAlign = 'right';
-    ctx.fillText(`${Number(p.temp).toFixed(1)}°C`, 726, 114);
+    ctx.fillText(`${Number(p.temp).toFixed(1)}°C`, 728, 106);
     ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 20px Consolas, monospace';
-    ctx.fillText(`${Number(p.pressure).toFixed(1)} bar · ${p.flowHz}Hz`, 726, 148);
+    ctx.font = 'bold 18px Consolas, monospace';
+    ctx.fillText(`${Number(p.pressure).toFixed(1)} bar · ${p.flowHz}Hz`, 728, 138);
     ctx.textAlign = 'left';
 
-    // 3. Nested Sub-Steps Live Execution List (Inside 3D Cabinet!)
+    // 3. Nested Sub-Steps Interactive List (Static manual selection — no auto-tick!)
     ctx.fillStyle = '#0b182b';
     ctx.beginPath();
-    ctx.roundRect(16, 188, 736, 252, 12);
+    ctx.roundRect(16, 172, 736, 224, 12);
     ctx.fill();
     ctx.strokeStyle = '#1e3a5f';
     ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 16px Consolas, monospace';
-    ctx.fillText('SUB-STEPS EXECUTION QUEUE (FC30EX PLC)', 30, 214);
+    ctx.font = 'bold 14px Consolas, monospace';
+    ctx.fillText('SUB-STEPS (FC30EX PLC) — TOUCH SCREEN FOR DETAILS', 28, 194);
 
     const subs = p.subSteps || [];
     const activeSub = Math.min(p.activeSubIdx || 0, Math.max(0, subs.length - 1));
@@ -329,13 +331,12 @@ function createHMIScreen() {
 
     visibleSubs.forEach((sub, row) => {
       const realIdx = startIdx + row;
-      const ry = 226 + row * 51;
+      const ry = 204 + row * 46;
       const isCur = realIdx === activeSub;
-      const isDone = realIdx < activeSub;
 
-      ctx.fillStyle = isCur ? 'rgba(14, 165, 233, 0.24)' : (isDone ? 'rgba(34, 197, 94, 0.1)' : '#0f2036');
+      ctx.fillStyle = isCur ? 'rgba(14, 165, 233, 0.25)' : '#0f2036';
       ctx.beginPath();
-      ctx.roundRect(28, ry, 712, 44, 8);
+      ctx.roundRect(26, ry, 716, 40, 8);
       ctx.fill();
       if (isCur) {
         ctx.strokeStyle = '#38bdf8';
@@ -343,51 +344,34 @@ function createHMIScreen() {
         ctx.stroke();
       }
 
-      // Mini PLC Sub-Step Icon
-      drawPlcIconCanvas(ctx, sub.icon || 'runtime', 36, ry + 6, 32);
+      drawPlcIconCanvas(ctx, sub.icon || 'runtime', 34, ry + 5, 30);
 
-      // Code + Parameter
-      ctx.fillStyle = isCur ? '#38bdf8' : (isDone ? '#4ade80' : '#94a3b8');
-      ctx.font = 'bold 18px Consolas, monospace';
-      ctx.fillText(`[${sub.code}]`, 78, ry + 28);
+      ctx.fillStyle = isCur ? '#38bdf8' : '#94a3b8';
+      ctx.font = 'bold 17px Consolas, monospace';
+      ctx.fillText(`[${sub.code}]`, 74, ry + 26);
 
       ctx.fillStyle = isCur ? '#ffffff' : '#cbd5e1';
-      ctx.font = isCur ? 'bold 19px "Segoe UI", sans-serif' : '18px "Segoe UI", sans-serif';
-      const subText = (sub.param || '').slice(0, 34);
-      ctx.fillText(subText, 162, ry + 28);
+      ctx.font = isCur ? 'bold 18px "Segoe UI", sans-serif' : '17px "Segoe UI", sans-serif';
+      const subText = (sub.param || '').slice(0, 36);
+      ctx.fillText(subText, 154, ry + 26);
 
-      // Right Status Indicator or Live Progress Bar
-      if (isDone) {
-        ctx.fillStyle = '#4ade80';
-        ctx.font = 'bold 18px Consolas, monospace';
-        ctx.textAlign = 'right';
-        ctx.fillText('DONE ✓', 724, ry + 28);
-        ctx.textAlign = 'left';
-      } else if (isCur) {
-        const barX = 556;
-        const barW = 168;
-        const prog = ((p.subProgress || 0) % 1);
-        ctx.fillStyle = '#091526';
+      if (isCur) {
+        ctx.fillStyle = p.badgeColor || '#0ea5e9';
         ctx.beginPath();
-        ctx.roundRect(barX, ry + 14, barW, 16, 8);
+        ctx.roundRect(634, ry + 8, 98, 24, 6);
         ctx.fill();
-        ctx.fillStyle = p.badgeColor || '#38bdf8';
-        ctx.beginPath();
-        ctx.roundRect(barX, ry + 14, Math.max(14, barW * prog), 16, 8);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = '#64748b';
-        ctx.font = '16px Consolas, monospace';
-        ctx.textAlign = 'right';
-        ctx.fillText('WAIT', 724, ry + 28);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 13px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ACTIVE ▸', 683, ry + 24);
         ctx.textAlign = 'left';
       }
     });
 
-    // 4. Bottom Live Temperature Curve Mini-Chart inside 3D Cabinet
+    // 4. Compact Live Temperature Curve Strip
     ctx.fillStyle = '#0b182b';
     ctx.beginPath();
-    ctx.roundRect(16, 452, 736, 108, 12);
+    ctx.roundRect(16, 406, 736, 82, 10);
     ctx.fill();
     ctx.strokeStyle = '#1e3a5f';
     ctx.lineWidth = 2;
@@ -398,11 +382,11 @@ function createHMIScreen() {
     const tMax = p.tempMax || 110;
     const gx0 = 36;
     const gx1 = 732;
-    const gy0 = 472;
-    const gy1 = 542;
+    const gy0 = 422;
+    const gy1 = 474;
 
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     temps.forEach((tv, idx) => {
       const px = gx0 + (idx / Math.max(1, temps.length - 1)) * (gx1 - gx0);
@@ -412,21 +396,62 @@ function createHMIScreen() {
     });
     ctx.stroke();
 
-    // Active position glowing dot on 3D cabinet graph
     const curIdx = Math.min(p.stepIdx || 0, Math.max(0, temps.length - 1));
     const curPx = gx0 + (curIdx / Math.max(1, temps.length - 1)) * (gx1 - gx0);
     const curPy = gy1 - ((temps[curIdx] - tMin) / (tMax - tMin)) * (gy1 - gy0);
     ctx.fillStyle = p.badgeColor || '#38bdf8';
     ctx.beginPath();
-    ctx.arc(curPx, curPy, 8, 0, Math.PI * 2);
+    ctx.arc(curPx, curPy, 7.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 14px Consolas, monospace';
-    ctx.fillText(`BATCH 26104808 · BLACK 81-1-519 · STEP ${curIdx + 1}/${temps.length}`, 36, 469);
+    // 5. BOTTOM INTERACTIVE TOUCH BUTTONS ON THE 3D SCREEN: [◄ LÙI]  [ℹ XEM CHI TIẾT]  [TIẾP ►]
+    const btnY = 498;
+    const btnH = 64;
+
+    // Bottom-Left: PREV Button (x: 16..204)
+    const prevHover = p.hoverZone === 'prev';
+    ctx.fillStyle = prevHover ? '#1e3a5f' : '#12263f';
+    ctx.beginPath();
+    ctx.roundRect(16, btnY, 188, btnH, 10);
+    ctx.fill();
+    ctx.strokeStyle = prevHover ? '#7dd3fc' : '#38bdf8';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.prevLabel || '◄ LÙI', 110, btnY + 40);
+
+    // Bottom-Center: TOGGLE DETAILS Button (x: 216..552)
+    const detHover = p.hoverZone === 'detail';
+    const detOpen = Boolean(p.detailOpen);
+    ctx.fillStyle = detOpen ? '#0369a1' : (detHover ? '#164e63' : '#0f2942');
+    ctx.beginPath();
+    ctx.roundRect(216, btnY, 336, btnH, 10);
+    ctx.fill();
+    ctx.strokeStyle = detOpen || detHover ? '#7dd3fc' : '#0ea5e9';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = 'bold 19px "Segoe UI", sans-serif';
+    ctx.fillText(detOpen ? (p.detailCloseLabel || '✕ ĐÓNG CHI TIẾT') : (p.detailOpenLabel || 'ℹ CHẠM XEM CHI TIẾT'), 384, btnY + 39);
+
+    // Bottom-Right: NEXT Button (x: 564..752)
+    const nextHover = p.hoverZone === 'next';
+    ctx.fillStyle = nextHover ? '#0ea5e9' : '#0284c7';
+    ctx.beginPath();
+    ctx.roundRect(564, btnY, 188, btnH, 10);
+    ctx.fill();
+    ctx.strokeStyle = nextHover ? '#ffffff' : '#7dd3fc';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px "Segoe UI", sans-serif';
+    ctx.fillText(p.nextLabel || 'TIẾP ►', 658, btnY + 40);
+    ctx.textAlign = 'left';
 
     tex.needsUpdate = true;
   }
@@ -1442,6 +1467,7 @@ export function buildFongsMachine() {
     new THREE.MeshBasicMaterial({ map: hmi.texture })
   );
   hmiScreen.position.set(0, 1.54, 0.31);
+  hmiScreen.userData.isHmiScreen = true;
   cabinetGroup.add(hmiScreen);
 
   // Emergency Stop (Red mushroom on yellow base)
@@ -1572,6 +1598,7 @@ export function buildFongsMachine() {
     serviceLiquorMat,
     flowParticleMat,
     hmi,
+    hmiScreenMesh: hmiScreen,
     animRefs: {
       lidPivotGroup,
       carrierGroup,
