@@ -17,6 +17,8 @@ export class FongsSceneManager {
     this.autoRotate = false;
     this.currentMode = PROCESS_MODES[0]; // default I->O
     this.customFlowMode = null; // 'pt-fill' | 'sample' | 'heat' | null
+    this.activeHmiProcess = null; // live state drawn continuously inside 3D FC30EX cabinet
+    this.hmiLastRedraw = 0;
     this.currentColor = new THREE.Color('#0ea5e9');
 
     // Camera transition state
@@ -384,6 +386,7 @@ export class FongsSceneManager {
     if (!mode) return;
     this.currentMode = mode;
     this.customFlowMode = null;
+    this.activeHmiProcess = null;
 
     // Update live FC30EX HMI canvas display
     this.machine.hmi.update(mode);
@@ -411,13 +414,12 @@ export class FongsSceneManager {
   }
 
   /**
-   * Drives the entire 3D machine to visually demonstrate a real F401 Process Step.
+   * Drives the entire 3D machine + live FC30EX Control Cabinet HMI to demonstrate a real F401 Process Step.
    */
-  applyProcessStep(stepObj) {
+  applyProcessStep(stepObj, options = {}) {
     const act = stepObj.sceneAction;
     if (!act) return;
 
-    // Map special process modes to base engine mode + custom particle flow
     const baseModeId =
       act.mode === 'cone-check'
         ? 'loading'
@@ -427,7 +429,6 @@ export class FongsSceneManager {
     this.setProcessMode(baseModeId);
     this.customFlowMode = act.mode;
 
-    // Real yarn & liquor color progression
     if (act.yarnColor) {
       this.machine.yarnMat.color.set(act.yarnColor);
     }
@@ -440,7 +441,6 @@ export class FongsSceneManager {
       this.machine.flowParticleMat.color.copy(liqCol).lerp(new THREE.Color('#38bdf8'), 0.55);
     }
 
-    // Update live 3D FC30EX HMI display with real F401 telemetry
     const badgeColor =
       stepObj.markerType === 'sop-loop'
         ? '#e11d48'
@@ -449,30 +449,35 @@ export class FongsSceneManager {
           : stepObj.markerType === 'alert'
             ? '#eab308'
             : '#0ea5e9';
-    this.machine.hmi.update({
-      shortLabel: act.hmiLine || `STEP ${stepObj.step}`,
+
+    // Store rich live HMI state so the 3D Control Cabinet screen animates continuously!
+    this.activeHmiProcess = {
+      step: stepObj.step,
+      cmdCode: stepObj.cmdCode,
+      tank: stepObj.tank,
       temp: Number(stepObj.temp || 25),
       pressure: act.mode === 'cone-check' ? 0.0 : (stepObj.temp >= 60 ? 2.0 : 0.5),
-      dp: act.mode === 'cone-check' ? 0.0 : (act.mode === 'sample' ? 0.35 : 0.42),
       flowHz: act.mode === 'cone-check' ? 0 : 47,
-      badgeColor
-    });
+      markerType: stepObj.markerType,
+      badgeColor,
+      mainIcon: options.mainIcon || 'runtime',
+      subSteps: options.subSteps || [],
+      activeSubIdx: options.activeSubIdx || 0,
+      curveTemps: options.curveTemps || [25, 60, 60],
+      tempMin: options.tempMin || 15,
+      tempMax: options.tempMax || 110,
+      stepIdx: options.stepIdx || 0,
+      subProgress: 0.12,
+      elapsed: this.clock.elapsedTime
+    };
+    this.machine.hmi.updateProcess(this.activeHmiProcess);
 
-    // Flash Amber beacon prominently during Sample alerts, SOP checks, or MAN dosing calls
     const { beaconGreenMat, beaconAmberMat, beaconRedMat, valveIndicatorMats } = this.machine.animRefs;
     const isAlert = act.mode === 'sample' || act.mode === 'cone-check' || stepObj.markerType === 'man';
     beaconGreenMat.emissiveIntensity = (act.mode === 'sample' || act.mode === 'cone-check') ? 0.15 : 1.3;
     beaconAmberMat.emissiveIntensity = isAlert ? 1.8 : 0.12;
     beaconRedMat.emissiveIntensity = act.mode === 'cone-check' ? 1.2 : 0.08;
 
-    // For cone-check, frame the open lid & lifted cones cleanly!
-    if (act.mode === 'cone-check') {
-      this.setXRay(false);
-      if (this.callbacks.onXRayAutoChange) this.callbacks.onXRayAutoChange(false);
-      this._applyHighlight('yarn-carrier');
-      this.flyTo(new THREE.Vector3(4.2, 4.3, 4.9), new THREE.Vector3(0, 2.85, 0), 0.95);
-      return;
-    }
     if (valveIndicatorMats.steam) {
       const heating = act.mode === 'heat' || stepObj.temp >= 60;
       valveIndicatorMats.steam.color.setHex(heating ? 0xef4444 : 0x475569);
@@ -480,15 +485,32 @@ export class FongsSceneManager {
       valveIndicatorMats.steam.emissiveIntensity = heating ? 1.1 : 0;
     }
 
-    // X-Ray & smooth camera flight to the active machine sub-assembly
+    // If user pinned the camera on the 3D Control Cabinet screen, keep watching the live cabinet HMI!
+    if (options.keepCabinetView) {
+      this.setXRay(Boolean(act.xray));
+      if (this.callbacks.onXRayAutoChange) this.callbacks.onXRayAutoChange(Boolean(act.xray));
+      this._applyHighlight('control-cabinet');
+      this.focusControlCabinet();
+      return;
+    }
+
+    if (act.mode === 'cone-check') {
+      this.setXRay(false);
+      if (this.callbacks.onXRayAutoChange) this.callbacks.onXRayAutoChange(false);
+      this._applyHighlight('yarn-carrier');
+      this.flyTo(new THREE.Vector3(4.2, 4.3, 4.9), new THREE.Vector3(0, 2.85, 0), 0.95);
+      return;
+    }
+
     this.setXRay(Boolean(act.xray));
     if (this.callbacks.onXRayAutoChange) {
       this.callbacks.onXRayAutoChange(Boolean(act.xray));
     }
 
-    if (act.focusId) {
-      this._applyHighlight(act.focusId);
-      const comp = MACHINE_COMPONENTS.find((c) => c.id === act.focusId);
+    const focusTargetId = options.focusOverride || act.focusId;
+    if (focusTargetId) {
+      this._applyHighlight(focusTargetId);
+      const comp = MACHINE_COMPONENTS.find((c) => c.id === focusTargetId);
       if (comp) {
         this.flyTo(
           new THREE.Vector3(...comp.cameraPos),
@@ -497,6 +519,42 @@ export class FongsSceneManager {
         );
       }
     }
+  }
+
+  setActiveSubStep(subIdx, focusId = null) {
+    if (this.activeHmiProcess) {
+      this.activeHmiProcess.activeSubIdx = subIdx;
+      this.activeHmiProcess.subProgress = 0.08;
+      this.machine.hmi.updateProcess(this.activeHmiProcess);
+    }
+    if (focusId) {
+      this._applyHighlight(focusId);
+      if (focusId === 'control-cabinet') {
+        this.focusControlCabinet();
+        return;
+      }
+      const comp = MACHINE_COMPONENTS.find((c) => c.id === focusId);
+      if (comp) {
+        this.flyTo(
+          new THREE.Vector3(...comp.cameraPos),
+          new THREE.Vector3(...comp.cameraTarget),
+          0.75
+        );
+      }
+    }
+  }
+
+  /**
+   * Smoothly positions the 3D camera directly in front of the FC30EX Control Cabinet TFT screen,
+   * offset cleanly into the open left-center canvas so 100% of the screen stays clear of the right card!
+   */
+  focusControlCabinet() {
+    // Cabinet faces normal (-sin(0.38), 0, cos(0.38)) = (-0.37, 0, 0.93); right axis = (0.93, 0, 0.37)
+    const isNarrow = (this.container.clientWidth || 1200) < 820;
+    const rightShift = isNarrow ? 0.0 : 0.28;
+    const screenWorld = new THREE.Vector3(2.46 + rightShift * 0.93, 1.50, 2.31 + rightShift * 0.37);
+    const camFront = new THREE.Vector3(1.75 + rightShift * 0.93, 1.54, 3.96 + rightShift * 0.37);
+    this.flyTo(camFront, screenWorld, 0.85);
   }
 
   _updateHotspotPositions() {
@@ -574,6 +632,24 @@ export class FongsSceneManager {
           m.material.emissiveIntensity = pulse;
         }
       });
+    }
+
+    // 6b. Live 3D FC30EX Control Cabinet HMI animation (progress bar + blinking LEDs ~12fps)
+    if (this.activeHmiProcess && elapsed - this.hmiLastRedraw > 0.08) {
+      this.hmiLastRedraw = elapsed;
+      this.activeHmiProcess.elapsed = elapsed;
+      this.activeHmiProcess.subProgress += 0.032;
+      if (this.activeHmiProcess.subProgress >= 1.0) {
+        this.activeHmiProcess.subProgress = 0.05;
+        const subCount = (this.activeHmiProcess.subSteps || []).length;
+        if (subCount > 1) {
+          this.activeHmiProcess.activeSubIdx = (this.activeHmiProcess.activeSubIdx + 1) % subCount;
+          if (this.callbacks.onSubStepTick) {
+            this.callbacks.onSubStepTick(this.activeHmiProcess.activeSubIdx);
+          }
+        }
+      }
+      this.machine.hmi.updateProcess(this.activeHmiProcess);
     }
 
     // 7. Animated 3D Flow Particles (I->O, O->I, Dosing DT1->Kier, PT->Kier, AIR+)

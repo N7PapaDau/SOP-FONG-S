@@ -11,6 +11,14 @@ import {
   F401_PROCESSES,
   PROCESS_UI
 } from './f401DyeingDemo.js';
+import {
+  F401_STEP_DETAILS,
+  SUBSTEP_UI
+} from './f401SubSteps.js';
+import {
+  getPlcIconSvg,
+  PLC_ICON_META
+} from './plcIcons.js';
 import { FongsSceneManager } from './FongsSceneManager.js';
 
 const DYE_HEXES = ['#0ea5e9', '#1d4ed8', '#e11d48', '#10b981', '#9333ea', '#eab308'];
@@ -80,6 +88,7 @@ const langButtons = document.querySelectorAll('.lang-btn');
 const processDock = document.getElementById('process-dock');
 const processCard = document.getElementById('process-card');
 const procStepBadge = document.getElementById('proc-step-badge');
+const procMainIcon = document.getElementById('proc-main-icon');
 const procTempBadge = document.getElementById('proc-temp-badge');
 const procTankBadge = document.getElementById('proc-tank-badge');
 const procCmdCode = document.getElementById('proc-cmd-code');
@@ -89,9 +98,11 @@ const procProgress = document.getElementById('proc-progress');
 const btnCloseProcCard = document.getElementById('btn-close-proc-card');
 const btnProcPrev = document.getElementById('btn-proc-prev');
 const btnProcNext = document.getElementById('btn-proc-next');
+const btnCabinetView = document.getElementById('btn-cabinet-view');
 const btnProcPlay = document.getElementById('btn-proc-play');
 const btnToggleGraph = document.getElementById('btn-toggle-graph');
 const tempGraphWrap = document.getElementById('temp-graph-wrap');
+const stepIconStrip = document.getElementById('step-icon-strip');
 const tempGraphSvgHost = document.getElementById('temp-graph-svg-host');
 const procToast = document.getElementById('proc-toast');
 const subtabBleach = document.getElementById('subtab-bleach');
@@ -126,11 +137,17 @@ let hotspotsOn = true;
 
 // Process State
 let currentStepIdx = 0;
+let activeSubStepIdx = 0;
+let cabinetViewPinned = false;
 let loopRepeatCount = 0;
 let autoPlayTimer = null;
 
 function getActiveProcess() {
   return F401_PROCESSES[activeProcessKey] || F401_PROCESSES.bleaching;
+}
+
+function getStepDetail(stepObj) {
+  return F401_STEP_DETAILS[stepObj.id] || { icon: 'runtime', subSteps: [] };
 }
 
 // Initialize 3D Scene
@@ -142,6 +159,11 @@ const sceneMgr = new FongsSceneManager(canvasContainer, hotspotLayer, {
   onXRayAutoChange: (enabled) => {
     xrayOn = enabled;
     btnXray.classList.toggle('active', xrayOn);
+  },
+  onSubStepTick: (subIdx) => {
+    if (currentView !== 'process') return;
+    activeSubStepIdx = subIdx;
+    syncActiveSubStepHighlight();
   }
 });
 
@@ -230,6 +252,9 @@ function setLanguage(lang) {
   document.getElementById('lbl-leg-auto').textContent = pui.legendAuto;
   document.getElementById('lbl-leg-alert').textContent = pui.legendAlert;
   document.getElementById('lbl-leg-sop').textContent = pui.legendSop;
+  const sui = SUBSTEP_UI[lang] || SUBSTEP_UI.vi;
+  document.getElementById('lbl-cabinet').textContent = sui.cabinetBtn;
+  btnCabinetView.title = sui.cabinetTitle;
   document.getElementById('lbl-play').textContent = autoPlayTimer ? pui.pauseBtn : pui.playBtn;
 
   // Share modal labels
@@ -257,6 +282,7 @@ function setLanguage(lang) {
   }
   if (currentView === 'process') {
     updateProcessSubtabUI();
+    renderStepIconStrip();
     renderTempGraph();
     renderProcessCard(getActiveProcess().steps[currentStepIdx]);
   }
@@ -392,10 +418,63 @@ function getTankLabel(tankKey, pui) {
   }
 }
 
+function renderStepIconStrip() {
+  const proc = getActiveProcess();
+  stepIconStrip.innerHTML = '';
+
+  proc.steps.forEach((s, idx) => {
+    const det = getStepDetail(s);
+    const meta = PLC_ICON_META[det.icon] || PLC_ICON_META.runtime;
+    const shortStep = s.isFactorySop ? 'SOP' : s.step.split('–')[0];
+    const tag = s.prepNo ? `P${s.prepNo}` : (s.markerType === 'alert' ? '!' : '');
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `step-icon-btn${idx === currentStepIdx ? ' active' : ''}`;
+    btn.style.setProperty('--si-color', meta.color);
+    btn.title = `${s.step} · ${s.cmdCode}`;
+    btn.innerHTML = `
+      <span class="si-glyph">${getPlcIconSvg(det.icon, 13)}</span>
+      <span>${shortStep}</span>
+      ${tag ? `<span class="si-tag">${tag}</span>` : ''}
+    `;
+    btn.addEventListener('click', () => {
+      stopAutoPlay();
+      selectProcessStep(idx);
+    });
+    stepIconStrip.appendChild(btn);
+  });
+
+  // Keep active icon scrolled into view smoothly
+  const activeEl = stepIconStrip.querySelector('.step-icon-btn.active');
+  if (activeEl && activeEl.scrollIntoView) {
+    activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+}
+
+function syncActiveSubStepHighlight() {
+  const sui = SUBSTEP_UI[currentLang] || SUBSTEP_UI.vi;
+  procCardBody.querySelectorAll('.substep-row').forEach((row) => {
+    const idx = Number(row.dataset.subIdx);
+    const isAct = idx === activeSubStepIdx;
+    row.classList.toggle('active', isAct);
+    const pill = row.querySelector('.sub-run-pill');
+    if (pill) {
+      pill.style.display = isAct ? 'inline-block' : 'none';
+      pill.textContent = sui.runningTag;
+    }
+  });
+}
+
 function renderProcessCard(stepObj) {
   const pui = PROCESS_UI[currentLang] || PROCESS_UI.vi;
+  const sui = SUBSTEP_UI[currentLang] || SUBSTEP_UI.vi;
   const text = stepObj.i18n[currentLang] || stepObj.i18n.vi;
+  const det = getStepDetail(stepObj);
+  const iconMeta = PLC_ICON_META[det.icon] || PLC_ICON_META.runtime;
 
+  procMainIcon.innerHTML = getPlcIconSvg(det.icon, 16);
+  procMainIcon.style.background = iconMeta.color;
   procStepBadge.textContent = `STEP ${stepObj.step}`;
   procTempBadge.textContent = `${stepObj.temp} °C`;
   procTankBadge.textContent = getTankLabel(stepObj.tank, pui);
@@ -429,6 +508,36 @@ function renderProcessCard(stepObj) {
       </div>
     `
     : '';
+
+  // Nested Sub-Steps HTML
+  let subStepsHtml = '';
+  if (det.subSteps && det.subSteps.length > 0) {
+    const subRows = det.subSteps
+      .map((sub, sIdx) => {
+        const sMeta = PLC_ICON_META[sub.icon] || PLC_ICON_META.runtime;
+        const isAct = sIdx === activeSubStepIdx;
+        const subText = (sub.i18n && (sub.i18n[currentLang] || sub.i18n.vi)) || sub.param;
+        return `
+          <button type="button" class="substep-row${isAct ? ' active' : ''}" data-sub-idx="${sIdx}">
+            <span class="sub-icon-badge" style="--sub-color:${sMeta.color}">${getPlcIconSvg(sub.icon, 14)}</span>
+            <div class="sub-content">
+              <div class="sub-top-line">
+                <span class="sub-code-pill">[${sub.code}] · ${sub.param}</span>
+                <span class="sub-run-pill" style="display:${isAct ? 'inline-block' : 'none'}">${sui.runningTag}</span>
+              </div>
+              <div class="sub-desc">${subText}</div>
+            </div>
+          </button>
+        `;
+      })
+      .join('');
+    subStepsHtml = `
+      <div class="substeps-section">
+        <div class="section-label">⚙️ ${sui.subStepsLabel}</div>
+        <div class="substep-list">${subRows}</div>
+      </div>
+    `;
+  }
 
   let chemHtml = '';
   if (stepObj.chemicals && stepObj.chemicals.length > 0) {
@@ -472,8 +581,20 @@ function renderProcessCard(stepObj) {
       <div class="machine-note">${text.machineNote}</div>
     </div>
     ${sopDecisionHtml}
+    ${subStepsHtml}
     ${chemHtml}
   `;
+
+  // Clicking any nested sub-step syncs the live 3D FC30EX cabinet screen + orbits to its hardware!
+  procCardBody.querySelectorAll('.substep-row').forEach((row) => {
+    row.addEventListener('click', () => {
+      const sIdx = Number(row.dataset.subIdx);
+      const sub = det.subSteps[sIdx];
+      activeSubStepIdx = sIdx;
+      syncActiveSubStepHighlight();
+      sceneMgr.setActiveSubStep(sIdx, cabinetViewPinned ? 'control-cabinet' : (sub && sub.focusId));
+    });
+  });
 
   if (stepObj.isFactorySop) {
     document.getElementById('btn-sop-repeat').addEventListener('click', () => {
@@ -493,12 +614,27 @@ function renderProcessCard(stepObj) {
 }
 
 function selectProcessStep(idx) {
-  const steps = getActiveProcess().steps;
+  const proc = getActiveProcess();
+  const steps = proc.steps;
   const len = steps.length;
   currentStepIdx = (idx + len) % len;
+  activeSubStepIdx = 0;
   const stepObj = steps[currentStepIdx];
-  sceneMgr.applyProcessStep(stepObj);
+  const det = getStepDetail(stepObj);
+
+  sceneMgr.applyProcessStep(stepObj, {
+    mainIcon: det.icon,
+    subSteps: det.subSteps,
+    activeSubIdx: 0,
+    curveTemps: steps.map((s) => s.temp),
+    tempMin: proc.tempMin,
+    tempMax: proc.tempMax,
+    stepIdx: currentStepIdx,
+    keepCabinetView: cabinetViewPinned
+  });
+
   updateProcessSubtabUI();
+  renderStepIconStrip();
   renderTempGraph();
   renderProcessCard(stepObj);
 }
@@ -533,6 +669,15 @@ btnProcPrev.addEventListener('click', () => {
 btnProcNext.addEventListener('click', () => {
   stopAutoPlay();
   selectProcessStep(currentStepIdx + 1);
+});
+btnCabinetView.addEventListener('click', () => {
+  cabinetViewPinned = !cabinetViewPinned;
+  btnCabinetView.classList.toggle('active', cabinetViewPinned);
+  if (cabinetViewPinned) {
+    sceneMgr.focusControlCabinet();
+  } else {
+    selectProcessStep(currentStepIdx);
+  }
 });
 btnProcPlay.addEventListener('click', toggleAutoPlay);
 btnCloseProcCard.addEventListener('click', () => processCard.classList.add('closed'));

@@ -104,6 +104,7 @@
       <div class="sheet-handle"></div>
       <div class="proc-card-head">
         <div class="proc-badge-row">
+          <span id="proc-main-icon" class="proc-main-icon"></span>
           <span id="proc-step-badge" class="proc-step-badge">025</span>
           <span id="proc-temp-badge" class="proc-temp-badge">25°C</span>
           <span id="proc-tank-badge" class="proc-tank-badge">PT (Tank 1)</span>
@@ -145,6 +146,7 @@
             <i class="g-dot alert"></i><span id="lbl-leg-alert">Sample</span>
             <i class="g-dot sop"></i><span id="lbl-leg-sop">SOP Lặp</span>
           </span>
+          <button id="btn-cabinet-view" type="button" class="proc-cabinet-btn" title="Zoom vào màn hình 3D tủ điều khiển FC30EX">🖥️ <span id="lbl-cabinet">Tủ điều khiển</span></button>
           <button id="btn-proc-play" type="button" class="proc-play-btn">▶ <span id="lbl-play">Tự chạy</span></button>
           <button id="btn-toggle-graph" type="button" class="proc-mini-btn" title="Thu gọn/Mở biểu đồ">▾</button>
         </div>
@@ -157,6 +159,7 @@
           <span id="lbl-graph-title" class="graph-title"></span>
           <span class="batch-pill">F401 · Batch 26104808 · 395 kg · BLACK 81-1-519</span>
         </div>
+        <div id="step-icon-strip" class="step-icon-strip" aria-label="Main Step Icons"></div>
         <div id="temp-graph-svg-host" class="temp-graph-svg-host"></div>
       </div>
     </section>

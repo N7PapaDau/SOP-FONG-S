@@ -901,8 +901,8 @@ html, body, #app {
   position: fixed;
   top: 64px;
   right: 12px;
-  max-height: calc(100vh - 285px);
-  width: 390px;
+  max-height: calc(100vh - 322px);
+  width: 382px;
   max-width: calc(100vw - 24px);
   z-index: 31;
   display: flex;
@@ -1341,5 +1341,210 @@ html, body, #app {
   }
   .temp-svg {
     height: 102px;
+  }
+}
+
+/* === TAB 2 ENHANCEMENT: MAIN STEP ICONS, NESTED SUB-STEPS & 3D CABINET BUTTON === */
+.proc-main-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: #ffffff;
+  background: #0ea5e9;
+  flex-shrink: 0;
+}
+
+.proc-cabinet-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: rgba(14, 165, 233, 0.18);
+  color: #bae6fd;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.proc-cabinet-btn:hover {
+  background: rgba(14, 165, 233, 0.32);
+  color: #ffffff;
+}
+
+.proc-cabinet-btn.active {
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(14, 165, 233, 0.5);
+}
+
+/* Main Step PLC Icon Strip above Temperature Graph */
+.step-icon-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 4px 0 6px;
+  scrollbar-width: none;
+}
+
+.step-icon-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.step-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 27, 48, 0.78);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.step-icon-btn .si-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  color: #ffffff;
+  background: var(--si-color, #0ea5e9);
+}
+
+.step-icon-btn:hover {
+  border-color: rgba(125, 211, 252, 0.55);
+  color: #ffffff;
+}
+
+.step-icon-btn.active {
+  background: rgba(14, 165, 233, 0.24);
+  border-color: var(--si-color, #38bdf8);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px var(--si-color, #38bdf8);
+}
+
+.step-icon-btn .si-tag {
+  font-size: 9.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-family: Consolas, monospace;
+}
+
+/* Nested Sub-Steps Inside Right Process Card */
+.substeps-section {
+  background: rgba(11, 22, 40, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+
+.substep-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.substep-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(7, 13, 24, 0.65);
+  color: #cbd5e1;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.substep-row:hover {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(15, 27, 48, 0.9);
+}
+
+.substep-row.active {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.2);
+  color: #ffffff;
+}
+
+.sub-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #ffffff;
+  background: var(--sub-color, #0ea5e9);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.sub-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.sub-top-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.sub-code-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  font-family: Consolas, monospace;
+  color: #38bdf8;
+}
+
+.sub-param-pill {
+  font-size: 10px;
+  font-family: Consolas, monospace;
+  color: #94a3b8;
+}
+
+.sub-run-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.sub-desc {
+  font-size: 11.8px;
+  line-height: 1.4;
+  color: #e2e8f0;
+}
+
+@media (max-width: 720px) {
+  .proc-cabinet-btn span { display: none; }
+  #process-card {
+    bottom: 215px;
   }
 }
