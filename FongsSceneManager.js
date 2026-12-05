@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildFongsMachine } from './buildFongsMachine.js';
+import { buildWorkshopEnvironment } from './buildWorkshopEnvironment.js';
 import { MACHINE_COMPONENTS, PROCESS_MODES } from './fongsComponents.js';
 
 export class FongsSceneManager {
@@ -23,8 +24,8 @@ export class FongsSceneManager {
 
     // Camera transition state
     this.camAnim = null;
-    this.defaultCamPos = new THREE.Vector3(5.6, 3.85, 6.2);
-    this.defaultTarget = new THREE.Vector3(0.05, 1.85, 0.1);
+    this.defaultCamPos = new THREE.Vector3(6.4, 4.15, 7.25);
+    this.defaultTarget = new THREE.Vector3(0.15, 1.95, 0.15);
 
     // Highlight tracking
     this.originalEmissives = new Map();
@@ -77,8 +78,8 @@ export class FongsSceneManager {
 
   _initScene() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#0b1220');
-    this.scene.fog = new THREE.FogExp2('#0b1220', 0.032);
+    this.scene.background = new THREE.Color('#09111f');
+    this.scene.fog = new THREE.FogExp2('#09111f', 0.022);
 
     // Studio metallic environment map so SUS 316Ti steel reflects authentically
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -89,63 +90,43 @@ export class FongsSceneManager {
   }
 
   _initLights() {
-    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
+    // High-Bay overhead + Digital Twin Showroom 3-point lighting
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.92);
     this.scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
-    keyLight.position.set(7, 11, 8);
+    const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.95);
+    keyLight.position.set(7.5, 11.5, 8.5);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.near = 1;
-    keyLight.shadow.camera.far = 28;
-    keyLight.shadow.camera.left = -6.5;
-    keyLight.shadow.camera.right = 6.5;
-    keyLight.shadow.camera.top = 6.5;
-    keyLight.shadow.camera.bottom = -6.5;
+    keyLight.shadow.camera.far = 32;
+    keyLight.shadow.camera.left = -9.0;
+    keyLight.shadow.camera.right = 9.0;
+    keyLight.shadow.camera.top = 9.0;
+    keyLight.shadow.camera.bottom = -9.0;
     keyLight.shadow.bias = -0.0005;
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
-    rimLight.position.set(-8, 6, -6);
+    // Cool cyan Digital Twin Showroom rim light sculpting SUS 316Ti silhouette
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.05);
+    rimLight.position.set(-8.5, 6.5, -5.5);
     this.scene.add(rimLight);
 
-    const fillLight = new THREE.PointLight(0xfde68a, 0.55, 16);
-    fillLight.position.set(3.5, 3.2, 4.5);
+    // Subtle warm workshop fill on front-right near DT1 & FC30EX
+    const fillLight = new THREE.PointLight(0xfde68a, 0.65, 18);
+    fillLight.position.set(4.2, 3.6, 4.8);
     this.scene.add(fillLight);
+
+    // Soft cyan showroom accent bounce near front bay stencil
+    const showroomGlow = new THREE.PointLight(0x0ea5e9, 0.5, 12);
+    showroomGlow.position.set(0.6, 1.2, 3.8);
+    this.scene.add(showroomGlow);
   }
 
   _initFloor() {
-    // Factory epoxy concrete floor
-    const floorGeom = new THREE.PlaneGeometry(42, 42);
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x111a2c,
-      roughness: 0.72,
-      metalness: 0.15
-    });
-    const floor = new THREE.Mesh(floorGeom, floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    this.scene.add(floor);
-
-    // Subtle engineering grid
-    const grid = new THREE.GridHelper(28, 28, 0x1e3a5f, 0x15243b);
-    grid.position.y = 0.004;
-    this.scene.add(grid);
-
-    // Subtle safety perimeter line around machine footprint
-    const perimeterPts = [
-      new THREE.Vector3(-3.3, 0.012, -2.5),
-      new THREE.Vector3(4.9, 0.012, -2.5),
-      new THREE.Vector3(4.9, 0.012, 2.9),
-      new THREE.Vector3(-3.3, 0.012, 2.9),
-      new THREE.Vector3(-3.3, 0.012, -2.5)
-    ];
-    const perimGeom = new THREE.BufferGeometry().setFromPoints(perimeterPts);
-    const perimLine = new THREE.Line(
-      perimGeom,
-      new THREE.LineBasicMaterial({ color: 0xeab308, transparent: true, opacity: 0.45 })
-    );
-    this.scene.add(perimLine);
+    // Hybrid Industrial Dye House (#1) + Digital Twin Showroom (#3) Environment
+    this.workshop = buildWorkshopEnvironment();
+    this.scene.add(this.workshop.root);
   }
 
   _initMachine() {
@@ -163,7 +144,7 @@ export class FongsSceneManager {
       btn.style.setProperty('--pin-color', comp.tagColor);
       btn.innerHTML = `
         <span class="pin-pulse"></span>
-        <span class="pin-code">${comp.id === 'control-cabinet' ? '🖥️ 13' : comp.code}</span>
+        <span class="pin-code">${comp.id === 'control-cabinet' ? `🖥️ ${comp.code}` : comp.code}</span>
         <span class="pin-tooltip">${comp.name}</span>
       `;
       btn.addEventListener('click', (e) => {
@@ -693,6 +674,11 @@ export class FongsSceneManager {
     const lidCleared = refs.lidPivotGroup.rotation.y > 0.95;
     const targetCarrierY = isLoading && lidCleared ? 3.05 : 1.34;
     refs.carrierGroup.position.y += (targetCarrierY - refs.carrierGroup.position.y) * Math.min(1, dt * 2.8);
+
+    // Sync Overhead Hoist Crane hook & steel wire ropes with Carrier lift!
+    if (this.workshop && this.workshop.updateCrane) {
+      this.workshop.updateCrane(refs.carrierGroup.position.y, isLoading && lidCleared);
+    }
 
     // 5. Liquor level in Kier & Magnetic Level Gauge bar
     const targetLiquorScale = isLoading ? 0.08 : (modeId === 'airplus' ? 0.72 : 0.96);

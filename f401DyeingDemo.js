@@ -6,7 +6,7 @@
 //   3. washing   -> 0876 (Y600)[FIX] Yarn Soap D/D [Salt 1st] (Steps 048–074, Prep 12–13, 90°C -> 80°C -> Cold -> End)
 
 export const F401_BATCH_META = {
-  machine: "F401 · FONG'S ALLWIN (400 KG)",
+  machine: "F401 · FONG'S ALLWIN-130 (400 KG)",
   procedure: '9999',
   batchNo: '26104808',
   colorCode: '81-1-519',
@@ -38,7 +38,7 @@ export const PROCESS_UI = {
     tankPT: 'Bồn PT (Tank 1 — Chuẩn bị/Dự trữ)',
     tankDT1: 'Bồn DT1 (Tank 2 — Hóa chất/Châm)',
     tankKier: 'Nồi chính (Main Kier)',
-    tankSample: 'Nồi lấy mẫu (Sample Pot)',
+    tankSample: 'Nắp nồi chính (Lấy mẫu)',
     tankDrain: 'Van xả đáy / Xả nóng',
     stationBadge: {
       MAN: 'MAN · ĐỔ TAY THỦ CÔNG',
@@ -79,7 +79,7 @@ export const PROCESS_UI = {
     tankPT: 'PT ট্যাংক (Tank 1 — রিজার্ভ/সাপ্লাই)',
     tankDT1: 'DT1 ট্যাংক (Tank 2 — ডোজিং ট্যাংক)',
     tankKier: 'মেইন কিয়ার',
-    tankSample: 'স্যাম্পল পট',
+    tankSample: 'মেইন কিয়ার (স্যাম্পল)',
     tankDrain: 'ড্রেন / HT ড্রেন ভালভ',
     stationBadge: {
       MAN: 'MAN · হাতে ওজন করে দিন',
@@ -120,7 +120,7 @@ export const PROCESS_UI = {
     tankPT: 'PT 탱크 (Tank 1 — 예열/급수조)',
     tankDT1: 'DT1 탱크 (Tank 2 — 조제/도징조)',
     tankKier: '메인 염색조 (Kier)',
-    tankSample: '고온 샘플 포트',
+    tankSample: '본체 도어 (샘플 채취)',
     tankDrain: '배수 / 고온배수 밸브',
     stationBadge: {
       MAN: 'MAN · 수동 계량/투입',
@@ -448,7 +448,7 @@ export const F401_PROCESSES = {
         markerType: 'alert',
         sceneAction: {
           mode: 'sample',
-          focusId: 'sample-pot',
+          focusId: 'kier-lid',
           xray: false,
           yarnColor: '#f8fafc',
           liquorColor: '#e0f2fe',
@@ -557,7 +557,7 @@ export const F401_PROCESSES = {
         markerType: 'alert',
         sceneAction: {
           mode: 'sample',
-          focusId: 'sample-pot',
+          focusId: 'kier-lid',
           xray: false,
           yarnColor: '#ffffff',
           liquorColor: '#e0f2fe',
@@ -827,7 +827,7 @@ export const F401_PROCESSES = {
         markerType: 'alert',
         sceneAction: {
           mode: 'sample',
-          focusId: 'sample-pot',
+          focusId: 'kier-lid',
           xray: false,
           yarnColor: '#1e293b',
           liquorColor: '#0f172a',
@@ -934,7 +934,7 @@ export const F401_PROCESSES = {
         markerType: 'alert',
         sceneAction: {
           mode: 'sample',
-          focusId: 'sample-pot',
+          focusId: 'kier-lid',
           xray: false,
           yarnColor: '#090d16',
           liquorColor: '#090d16',
@@ -944,18 +944,18 @@ export const F401_PROCESSES = {
         i18n: {
           vi: {
             title: 'Lấy mẫu sợi kiểm tra ánh màu BLACK 81-1-519!',
-            operatorTask: '🔔 MÁY BÁO LẤY MẪU! Khóa chặt 2 van cách ly nồi lấy mẫu (09) → Xả áp về 0 bar → Lấy mẫu sợi mang KCS sấy so màu BLACK 81-1-519. Đạt màu mới bấm chạy tiếp sang Xả đáy!',
-            machineNote: '823: Sample · Bắt buộc xả áp nồi mẫu về 0 bar trước khi mở!'
+            operatorTask: '🔔 MÁY BÁO LẤY MẪU! Xả áp nồi chính về 0.0 bar (đồng hồ cơ 0 bar & đèn SAFE TO OPEN) → Mở nắp nồi chính (02) lấy mẫu sợi mang KCS sấy so màu BLACK 81-1-519. Đạt màu mới bấm chạy tiếp sang Xả đáy!',
+            machineNote: '823: Sample · Bắt buộc xả áp nồi chính về 0 bar trước khi mở nắp!'
           },
           bn: {
             title: 'BLACK 81-1-519 শেড চেকের জন্য স্যাম্পল নিন!',
-            operatorTask: '🔔 স্যাম্পল অ্যালার্ট! স্যাম্পল পটের ২টি আইসোলেশন ভালভ বন্ধ করুন → চাপ ০ bar করুন → সুতার স্যাম্পল বের করে KCS/ল্যাবে শেড চেক করান। ওকে হলে তবেই ড্রেন করুন!',
-            machineNote: '823: Sample · খোলার আগে চাপ অবশ্যই ০ bar করুন!'
+            operatorTask: '🔔 স্যাম্পল অ্যালার্ট! মেইন কিয়ারের চাপ ০.০ bar করুন (SAFE TO OPEN) → মেইন ঢাকনা (02) খুলে সুতার স্যাম্পল বের করে KCS/ল্যাবে শেড চেক করান। ওকে হলে তবেই ড্রেন করুন!',
+            machineNote: '823: Sample · ঢাকনা খোলার আগে চাপ অবশ্যই ০ bar করুন!'
           },
           ko: {
             title: 'BLACK 81-1-519 색상 확인 샘플 채취!',
-            operatorTask: '🔔 색상 확인 정지! 샘플 포트(09) 차단 밸브 2개를 잠그고 0 bar 완전 감압 후 원사 샘플을 꺼내 KCS 색상 검사를 받으세요. 합격 시 배수 단계로 진행합니다!',
-            machineNote: '823: Sample · 개방 전 반드시 0 bar 감압 확인!'
+            operatorTask: '🔔 색상 확인 정지! 본체 압력을 0.0 bar로 완전 감압(SAFE TO OPEN 확인) → 본체 도어(02)를 열어 원사 샘플을 꺼내 KCS 색상 검사를 받으세요. 합격 시 배수 단계로 진행합니다!',
+            machineNote: '823: Sample · 도어 개방 전 반드시 0 bar 감압 확인!'
           }
         }
       },

@@ -8,7 +8,7 @@ export const SUBSTEP_UI = {
     machineBtn: 'Xem máy 3D',
     cabinetTitle: 'Chuyển góc nhìn giữa Màn hình tủ điều khiển FC30EX và toàn bộ máy 3D',
     backMachineBtn: 'Quay lại máy 3D',
-    cabInfoBtn: 'Cấu tạo tủ 13',
+    cabInfoBtn: 'Cấu tạo tủ 12',
     hmiIdleCta: '▶ CHẠM MỞ QUY TRÌNH F401',
     runningTag: 'ĐANG CHỌN',
     hmiPrev: '◄ LÙI',
@@ -22,7 +22,7 @@ export const SUBSTEP_UI = {
     machineBtn: '3D মেশিন',
     cabinetTitle: 'FC30EX কন্ট্রোল স্ক্রিন এবং 3D মেশিন ভিউ পরিবর্তন করুন',
     backMachineBtn: '3D মেশিনে ফিরুন',
-    cabInfoBtn: 'প্যানেল ১৩ তথ্য',
+    cabInfoBtn: 'প্যানেল ১২ তথ্য',
     hmiIdleCta: '▶ F401 প্রসেস খুলতে টাচ করুন',
     runningTag: 'নির্বাচিত',
     hmiPrev: '◄ আগে',
@@ -36,7 +36,7 @@ export const SUBSTEP_UI = {
     machineBtn: '3D 설비 보기',
     cabinetTitle: 'FC30EX 제어반 화면과 전체 3D 설비 화면 전환',
     backMachineBtn: '3D 설비로 복귀',
-    cabInfoBtn: '제어반 13 정보',
+    cabInfoBtn: '제어반 12 정보',
     hmiIdleCta: '▶ 터치하여 F401 공정 열기',
     runningTag: '선택됨',
     hmiPrev: '◄ 이전',
@@ -66,8 +66,8 @@ export const F401_STEP_DETAILS = {
     subSteps: [
       { code: '001', icon: 'start', focusId: 'control-cabinet', param: 'Program Start', i18n: { vi: 'Program Start: Khởi động chương trình 1602 Yarn Bleaching', bn: 'Program Start: ১৬০২ ব্লিচিং প্রোগ্রাম শুরু', ko: 'Program Start: 1602 표백 프로그램 시작' } },
       { code: '701', icon: 'fill', focusId: 'valve-manifold', param: 'Cool Water 75%', i18n: { vi: 'Fill: Cấp nước lạnh mức 75%, xả khí bọt (venting) 1.0 phút', bn: 'Fill: ৭৫% ঠান্ডা পানি ভর্তি ও ১ মিনিট ভেন্টিং', ko: 'Fill: 냉수 75% 급수 및 1.0분 에어 벤트' } },
-      { code: '653', icon: 'wait', focusId: 'service-tank', param: 'Wait DT1', i18n: { vi: 'Wait DT1: Kiểm tra tín hiệu bồn hóa chất DT1 sẵn sàng', bn: 'Wait DT1: DT1 ট্যাংক রেডি সিগন্যাল অপেক্ষা', ko: 'Wait DT1: DT1 조제 탱크 준비 대기' } },
-      { code: '673', icon: 'wait', focusId: 'reserve-tank', param: 'Wait PT', i18n: { vi: 'Wait PT: Kiểm tra tín hiệu bồn dự trữ PT sẵn sàng', bn: 'Wait PT: PT ট্যাংক রেডি সিগন্যাল অপেক্ষা', ko: 'Wait PT: PT 예열 탱크 준비 대기' } }
+      { code: '653', icon: 'wait-dt1', focusId: 'service-tank', param: 'Wait DT1', i18n: { vi: 'Wait DT1: Kiểm tra tín hiệu bồn hóa chất DT1 sẵn sàng', bn: 'Wait DT1: DT1 ট্যাংক রেডি সিগন্যাল অপেক্ষা', ko: 'Wait DT1: DT1 조제 탱크 준비 대기' } },
+      { code: '673', icon: 'wait-pt', focusId: 'reserve-tank', param: 'Wait PT', i18n: { vi: 'Wait PT: Kiểm tra tín hiệu bồn dự trữ PT sẵn sàng', bn: 'Wait PT: PT ট্যাংক রেডি সিগন্যাল অপেক্ষা', ko: 'Wait PT: PT 예열 탱크 준비 대기' } }
     ]
   },
   'b-005': {
@@ -92,7 +92,7 @@ export const F401_STEP_DETAILS = {
   'b-008': {
     icon: 'pt-fill',
     subSteps: [
-      { code: '554', icon: 'ready', focusId: 'reserve-tank', param: 'ReadyPT · P2', i18n: { vi: 'Prep. PT ready!: Xác nhận bồn PT đã pha xong Prep 2 (MPS-L)', bn: 'ReadyPT: PT-তে Prep 2 প্রস্তুত নিশ্চিত', ko: 'ReadyPT: PT 탱크 Prep 2 준비 완료 확인' } },
+      { code: '554', icon: 'ready-pt', focusId: 'reserve-tank', param: 'ReadyPT · P2', i18n: { vi: 'Prep. PT ready!: Xác nhận bồn PT đã pha xong Prep 2 (MPS-L)', bn: 'ReadyPT: PT-তে Prep 2 প্রস্তুত নিশ্চিত', ko: 'ReadyPT: PT 탱크 Prep 2 준비 완료 확인' } },
       { code: '703', icon: 'pt-fill', focusId: 'reserve-tank', param: 'PT -> Kier 48% · 3x', i18n: { vi: 'Level In (PT): Đẩy nhanh Prep 2 vào nồi mực 48%, tráng PT 3 lần', bn: 'Level In (PT): ৪৮% লেভেলে PT থেকে ভর্তি ও ৩ বার রিন্স', ko: 'Level In (PT): 수위 48% 급수 및 PT 3회 린스' } },
       SUB_SPEED_95
     ]
@@ -133,14 +133,14 @@ export const F401_STEP_DETAILS = {
     subSteps: [
       { code: '701', icon: 'fill', focusId: 'valve-manifold', param: 'Cool Water 88%', i18n: { vi: 'Fill (014): Cấp nước lạnh 88%, xả khí 1.0 phút', bn: 'Fill: ৮৮% ঠান্ডা পানি ভর্তি (ভেন্টিং ১ মি.)', ko: 'Fill: 냉수 88% 급수 (1분 배기)' } },
       { code: '744', icon: 'runtime', focusId: 'main-kier', param: 'Keep 2Bar · 15m', i18n: { vi: 'Runtime (015): Chạy rửa lạnh 15.0 phút ở áp 2 bar', bn: 'Runtime: ১৫ মিনিট ঠান্ডা পানিতে ধোয়া', ko: 'Runtime: 15.0분 냉수 수세 순환' } },
-      { code: '823', icon: 'sample', focusId: 'sample-pot', param: 'Sample Alert 1m', i18n: { vi: 'Sample (016): Bật còi vàng kiểm tra độ trắng sợi', bn: 'Sample: সাদা মান চেকের জন্য অ্যালার্ট', ko: 'Sample: 표백 백도 샘플 확인 알림' } },
+      { code: '823', icon: 'sample', focusId: 'kier-lid', param: 'Sample Alert 1m', i18n: { vi: 'Sample (016): Bật còi vàng kiểm tra độ trắng sợi', bn: 'Sample: সাদা মান চেকের জন্য অ্যালার্ট', ko: 'Sample: 표백 백도 샘플 확인 알림' } },
       { code: '731', icon: 'drain', focusId: 'lint-drain', param: 'Drain + Wait PT', i18n: { vi: 'Drain (017): Xả đáy & chờ tín hiệu bồn PT (Prep 4)', bn: 'Drain: ড্রেন ও PT রেডি অপেক্ষা', ko: 'Drain: 배수 후 PT(Prep 4) 대기' } }
     ]
   },
   'b-018': {
     icon: 'pt-fill',
     subSteps: [
-      { code: '554', icon: 'ready', focusId: 'reserve-tank', param: 'ReadyPT · P4', i18n: { vi: 'Prep. PT ready!: Xác nhận Axit axetic (Prep 4) sẵn sàng ở PT', bn: 'ReadyPT: PT-তে অ্যাসিড (Prep 4) রেডি', ko: 'ReadyPT: PT 초산(Prep 4) 준비 확인' } },
+      { code: '554', icon: 'ready-pt', focusId: 'reserve-tank', param: 'ReadyPT · P4', i18n: { vi: 'Prep. PT ready!: Xác nhận Axit axetic (Prep 4) sẵn sàng ở PT', bn: 'ReadyPT: PT-তে অ্যাসিড (Prep 4) রেডি', ko: 'ReadyPT: PT 초산(Prep 4) 준비 확인' } },
       { code: '703', icon: 'pt-fill', focusId: 'reserve-tank', param: 'PT -> Kier 88% · 1x', i18n: { vi: 'Level In (PT): Bơm Prep 4 từ PT vào nồi mực 88%, tráng 1 lần', bn: 'Level In (PT): PT থেকে ৮৮% লেভেলে অ্যাসিড ভর্তি', ko: 'Level In (PT): PT에서 88% 급수 (1회 린스)' } },
       { code: '744', icon: 'runtime', focusId: 'main-kier', param: 'Hold 10.0 min', i18n: { vi: 'Runtime (019): Chạy trung hòa kiềm 10.0 phút + Wait DT1', bn: 'Runtime: ১০ মিনিট অ্যাসিড নিউট্রালাইজেশন', ko: 'Runtime: 10.0분 알칼리 중화 순환' } }
     ]
@@ -156,9 +156,9 @@ export const F401_STEP_DETAILS = {
   'b-024': {
     icon: 'ph',
     subSteps: [
-      { code: '124', icon: 'sample', focusId: 'sample-pot', param: 'Colour Alert 1m', i18n: { vi: 'Colour (022) + 676 CallPT: Kiểm tra màu trắng & gọi sẵn Muối (Prep 6) ở PT', bn: 'Colour + CallPT: চেক ও PT-তে লবণ (Prep 6) কল', ko: 'Colour + CallPT: 백도 확인 및 PT 망초(Prep 6) 호출' } },
-      { code: '731', icon: 'drain', focusId: 'lint-drain', param: 'Drain + DT1 65°C', i18n: { vi: 'Drain (023) + 757 DT1 Mix&Heat 65°C: Xả đáy & làm ấm sẵn DT1', bn: 'Drain + DT1 65°C: ড্রেন ও DT1 ৬৫°C প্রি-হিট', ko: 'Drain + DT1 65°C: 배수 및 DT1 65°C 예열 교반' } },
-      { code: '127', icon: 'ph', focusId: 'sample-pot', param: 'Check pH! (6.5–7.0)', i18n: { vi: 'Check pH (024): Còi báo công nhân đo pH trung tính & test H2O2 = 0', bn: 'Check pH: অপারেটর pH (৬.৫–৭.০) ও H2O2 = ০ টেস্ট করুন', ko: 'Check pH: 작업자 pH(6.5~7.0) 및 H2O2=0 필수 확인' } }
+      { code: '124', icon: 'colour', focusId: 'kier-lid', param: 'Colour Alert 1m', i18n: { vi: 'Colour (022) + 676 CallPT: Kiểm tra màu trắng & gọi sẵn Muối (Prep 6) ở PT', bn: 'Colour + CallPT: চেক ও PT-তে লবণ (Prep 6) কল', ko: 'Colour + CallPT: 백도 확인 및 PT 망초(Prep 6) 호출' } },
+      { code: '731', icon: 'dt1-mix', focusId: 'lint-drain', param: 'Drain + DT1 65°C', i18n: { vi: 'Drain (023) + 757 DT1 Mix&Heat 65°C: Xả đáy & làm ấm sẵn DT1', bn: 'Drain + DT1 65°C: ড্রেন ও DT1 ৬৫°C প্রি-হিট', ko: 'Drain + DT1 65°C: 배수 및 DT1 65°C 예열 교반' } },
+      { code: '127', icon: 'ph', focusId: 'kier-lid', param: 'Check pH! (6.5–7.0)', i18n: { vi: 'Check pH (024): Còi báo công nhân đo pH trung tính & test H2O2 = 0', bn: 'Check pH: অপারেটর pH (৬.৫–৭.০) ও H2O2 = ০ টেস্ট করুন', ko: 'Check pH: 작업자 pH(6.5~7.0) 및 H2O2=0 필수 확인' } }
     ]
   },
 
@@ -166,7 +166,7 @@ export const F401_STEP_DETAILS = {
   'step-025': {
     icon: 'pt-fill',
     subSteps: [
-      { code: '554', icon: 'ready', focusId: 'reserve-tank', param: 'ReadyPT · Salt 134.6kg', i18n: { vi: 'Prep. PT ready!: Xác nhận TADS đã hòa tan 134.6 kg muối (Prep 6) ở PT', bn: 'ReadyPT: PT-তে ১৩৪.৬ কেজি লবণ (Prep 6) প্রস্তুত', ko: 'ReadyPT: PT 탱크 망초 134.6 kg(Prep 6) 용해 확인' } },
+      { code: '554', icon: 'ready-pt', focusId: 'reserve-tank', param: 'ReadyPT · Salt 134.6kg', i18n: { vi: 'Prep. PT ready!: Xác nhận TADS đã hòa tan 134.6 kg muối (Prep 6) ở PT', bn: 'ReadyPT: PT-তে ১৩৪.৬ কেজি লবণ (Prep 6) প্রস্তুত', ko: 'ReadyPT: PT 탱크 망초 134.6 kg(Prep 6) 용해 확인' } },
       { code: '703', icon: 'pt-fill', focusId: 'reserve-tank', param: 'PT -> Kier 48% · 3x', i18n: { vi: 'Level In (PT): Cấp nước muối từ PT vào nồi mực 48%, tráng PT 3 lần', bn: 'Level In (PT): PT থেকে ৪৮% লবণ পানি ভর্তি (৩ বার রিন্স)', ko: 'Level In (PT): PT 망초수 48% 급수 및 3회 린스' } },
       SUB_SPEED_95
     ]
@@ -215,7 +215,7 @@ export const F401_STEP_DETAILS = {
   'step-033': {
     icon: 'sample',
     subSteps: [
-      { code: '823', icon: 'sample', focusId: 'sample-pot', param: 'Alert Time 5.0 min', i18n: { vi: 'Sample (033): Đèn vàng báo kiểm tra trước khi chạy Curve 60', bn: 'Sample: Curve 60 শুরুর আগে ৫ মিনিট অ্যালার্ট', ko: 'Sample: Curve 60 시작 전 5분 확인 알림' } }
+      { code: '823', icon: 'sample', focusId: 'kier-lid', param: 'Alert Time 5.0 min', i18n: { vi: 'Sample (033): Đèn vàng báo kiểm tra trước khi chạy Curve 60', bn: 'Sample: Curve 60 শুরুর আগে ৫ মিনিট অ্যালার্ট', ko: 'Sample: Curve 60 시작 전 5분 확인 알림' } }
     ]
   },
   'step-034': {
@@ -238,7 +238,7 @@ export const F401_STEP_DETAILS = {
   'step-036': {
     icon: 'sample',
     subSteps: [
-      { code: '823', icon: 'sample', focusId: 'sample-pot', param: 'Shade Check · 5.0m', i18n: { vi: 'Sample (036): Khóa van nồi mẫu → Xả 0 bar → Lấy mẫu so ánh màu KCS!', bn: 'Sample: ভালভ বন্ধ → ০ bar → স্যাম্পল নিয়ে শেড চেক!', ko: 'Sample: 차단밸브 잠금 → 0 bar → KCS 색상 검사!' } },
+      { code: '823', icon: 'sample', focusId: 'kier-lid', param: 'Shade Check · 5.0m', i18n: { vi: 'Sample (036): Xả áp 0 bar → Mở nắp nồi chính (02) lấy mẫu so ánh màu KCS!', bn: 'Sample: ০ bar চাপ → মেইন ঢাকনা (02) খুলে শেড চেক!', ko: 'Sample: 0 bar 감압 → 본체 도어(02) 개방 KCS 색상 검사!' } },
       SUB_SPEED_95
     ]
   },
@@ -253,7 +253,7 @@ export const F401_STEP_DETAILS = {
   'step-041': {
     icon: 'pt-fill',
     subSteps: [
-      { code: '554', icon: 'ready', focusId: 'reserve-tank', param: 'ReadyPT · P10', i18n: { vi: 'Prep. PT ready!: Xác nhận 6,506.4 g Axit (Prep 10) sẵn sàng ở PT', bn: 'ReadyPT: PT-তে অ্যাসিড (Prep 10) প্রস্তুত', ko: 'ReadyPT: PT 초산(Prep 10) 준비 확인' } },
+      { code: '554', icon: 'ready-pt', focusId: 'reserve-tank', param: 'ReadyPT · P10', i18n: { vi: 'Prep. PT ready!: Xác nhận 6,506.4 g Axit (Prep 10) sẵn sàng ở PT', bn: 'ReadyPT: PT-তে অ্যাসিড (Prep 10) প্রস্তুত', ko: 'ReadyPT: PT 초산(Prep 10) 준비 확인' } },
       { code: '703', icon: 'pt-fill', focusId: 'reserve-tank', param: 'PT -> Kier 48% · 1x', i18n: { vi: 'Level In (PT) (041): Cấp dung dịch Axit vào nồi mực 48%, tráng 1 lần', bn: 'Level In (PT): PT থেকে ৪৮% অ্যাসিড ভর্তি', ko: 'Level In (PT): PT에서 48% 초산 급수' } },
       { code: '744', icon: 'runtime', focusId: 'main-kier', param: 'Run 5m + 5m -> Drain', i18n: { vi: 'Runtime (042–043) + 583 Call DT1 (Prep 11) → Drain (044)', bn: 'Run ৫+৫ মি. + DT1-এ Prep 11 কল → ড্রেন', ko: '5+5분 중화 + DT1 Prep 11 호출 → 배수(044)' } }
     ]
@@ -261,7 +261,7 @@ export const F401_STEP_DETAILS = {
   'step-046': {
     icon: 'multidos',
     subSteps: [
-      { code: '703', icon: 'fill', focusId: 'reserve-tank', param: 'Level In 48% (045)', i18n: { vi: 'Level In (045): Cấp nước lạnh 48% chuẩn bị giặt xà phòng', bn: 'Level In: ৪৮% ঠান্ডা পানি ভর্তি', ko: 'Level In: 소핑용 냉수 48% 급수' } },
+      { code: '703', icon: 'pt-fill', focusId: 'reserve-tank', param: 'Level In 48% (045)', i18n: { vi: 'Level In (045): Cấp nước lạnh 48% chuẩn bị giặt xà phòng', bn: 'Level In: ৪৮% ঠান্ডা পানি ভর্তি', ko: 'Level In: 소핑용 냉수 48% 급수' } },
       { code: '516', icon: 'ready', focusId: 'service-tank', param: 'ReadyDT1 · P11', i18n: { vi: 'Prep. DT1 ready!: Xác nhận SAPIDAN NRK 300 (Prep 11) ở DT1', bn: 'ReadyDT1: DT1-এ SAPIDAN (Prep 11) রেডি', ko: 'ReadyDT1: DT1 소핑제(Prep 11) 준비 확인' } },
       { code: '752', icon: 'multidos', focusId: 'dosing-pump', param: 'DT1 Multidos · Rinse 3x', i18n: { vi: 'DT1 Multidos (046): Châm SAPIDAN NRK 300 & tráng DT1 3 lần', bn: 'DT1 Multidos: সোপিং এজেন্ট ডোজিং ও ৩ বার রিন্স', ko: 'DT1 Multidos: 소핑제 투입 및 DT1 3회 린스' } }
     ]
@@ -336,14 +336,14 @@ export const F401_STEP_DETAILS = {
   'w-069': {
     icon: 'rinse',
     subSteps: [
-      { code: '703', icon: 'fill', focusId: 'valve-manifold', param: 'Cool Water 48% (068)', i18n: { vi: 'Level In (068): Cấp nước lạnh 48% hạ nhiệt độ mẻ sợi', bn: 'Level In: ঠান্ডা পানি ৪৮% ভর্তি', ko: 'Level In: 냉각용 냉수 48% 급수' } },
+      { code: '703', icon: 'pt-fill', focusId: 'valve-manifold', param: 'Cool Water 48% (068)', i18n: { vi: 'Level In (068): Cấp nước lạnh 48% hạ nhiệt độ mẻ sợi', bn: 'Level In: ঠান্ডা পানি ৪৮% ভর্তি', ko: 'Level In: 냉각용 냉수 48% 급수' } },
       { code: '744', icon: 'runtime', focusId: 'main-kier', param: 'Hold 10m -> Drain 070', i18n: { vi: 'Runtime (069) → Drain (070): Chạy giặt lạnh lần 1 (10 phút) & xả đáy', bn: '১০ মি. ঠান্ডা ওয়াশ → ড্রেন (০৭০)', ko: '1차 냉수 수세 10분 → 배수(070)' } }
     ]
   },
   'w-072': {
     icon: 'rinse',
     subSteps: [
-      { code: '703', icon: 'fill', focusId: 'valve-manifold', param: 'Cool Water 48% (071)', i18n: { vi: 'Level In (071): Cấp nước lạnh 48% cho lần giặt cuối', bn: 'Level In: শেষ ঠান্ডা ওয়াশের পানি', ko: 'Level In: 최종 냉수 48% 급수' } },
+      { code: '703', icon: 'pt-fill', focusId: 'valve-manifold', param: 'Cool Water 48% (071)', i18n: { vi: 'Level In (071): Cấp nước lạnh 48% cho lần giặt cuối', bn: 'Level In: শেষ ঠান্ডা ওয়াশের পানি', ko: 'Level In: 최종 냉수 48% 급수' } },
       { code: '756', icon: 'rinse', focusId: 'service-tank', param: 'DT1 Rinse · 3 Times', i18n: { vi: 'DT1 Rinse (072): Tự động tráng rửa sạch bồn DT1 3 lần song song', bn: 'DT1 Rinse: একই সাথে DT1 ৩ বার পরিষ্কার', ko: 'DT1 Rinse: 최종 수세와 동시에 DT1 3회 자동 세척' } },
       { code: '731', icon: 'drain', focusId: 'lint-drain', param: 'Final Drain (073)', i18n: { vi: 'Drain (073): Xả cạn hoàn toàn nước trong nồi về 0%', bn: 'Drain: সম্পূর্ণ পানি খালি (০%)', ko: 'Drain: 최종 완전 배수 (0%)' } }
     ]

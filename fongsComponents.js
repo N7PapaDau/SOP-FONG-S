@@ -3,7 +3,7 @@
 
 export const MACHINE_META = {
   brand: "FONG'S",
-  model: "ALLWIN / ALLWIN+ HT",
+  model: "ALLWIN-130 HT",
   vietnameseName: "Máy Nhuộm Sợi Ống Cao Áp",
   designTemp: "140 °C",
   designPressure: "5.2 bar",
@@ -14,10 +14,10 @@ export const MACHINE_META = {
 };
 
 export const CATEGORIES = [
-  { id: "all", label: "Tất cả (14)", color: "#38bdf8" },
+  { id: "all", label: "Tất cả (13)", color: "#38bdf8" },
   { id: "vessel", label: "Nồi chính & Sợi", color: "#0ea5e9" },
   { id: "circulation", label: "Tuần hoàn & Nhiệt", color: "#f97316" },
-  { id: "chemical", label: "Hóa chất & Mẫu", color: "#a855f7" },
+  { id: "chemical", label: "Hóa chất & Dự trữ", color: "#a855f7" },
   { id: "control", label: "Van & Điều khiển", color: "#10b981" }
 ];
 
@@ -341,40 +341,8 @@ export const MACHINE_COMPONENTS = [
     ]
   },
   {
-    id: "sample-pot",
-    code: "09",
-    name: "Nồi lấy mẫu cao áp",
-    enName: "High-Temperature Sample Pot (Sampling Device)",
-    category: "chemical",
-    tagColor: "#ec4899",
-    hotspot: [1.15, 2.05, 1.02],
-    cameraPos: [3.1, 2.35, 3.2],
-    cameraTarget: [1.15, 2.0, 0.8],
-    summary: "Buồng nhuộm mini chịu áp lực gắn song song ngay trên thân nồi chính để lấy mẫu kiểm tra ánh màu sợi trực tiếp.",
-    purpose: "Cho phép công nhân KCS lấy một cuộn/mẫu sợi nhỏ ra so màu ngay trong khi nồi chính vẫn đang chạy ở 130°C & 3.5 bar mà không phải làm nguội cả nồi.",
-    benefits: [
-      "Tiết kiệm hàng giờ làm nguội & gia nhiệt lại nếu cần bổ sung chỉnh màu (Redye/Add-on).",
-      "Mẫu sợi trong nồi lấy mẫu nhận đúng dòng dịch nhuộm tuần hoàn từ nồi chính nên ánh màu phản ánh trung thực mẻ lớn.",
-      "Có hệ thống van cách ly, van làm mát và van xả áp riêng đảm bảo an toàn tuyệt đối khi mở nắp mini."
-    ],
-    specs: [
-      { label: "Áp suất chịu tải", value: "5.2 bar (đồng bộ nồi chính)" },
-      { label: "Cơ chế cách ly", value: "Van khóa vào/ra + Van xả áp riêng" },
-      { label: "Khóa an toàn", value: "Chỉ mở sau khi xả áp về 0 bar" },
-      { label: "Loại mẫu", value: "Ống sợi mini / Con sợi mẫu" }
-    ],
-    sop: [
-      "Bước 1: Đóng chặt 2 van cách ly (Inlet & Outlet) tách nồi lấy mẫu khỏi nồi chính.",
-      "Bước 2: Mở van xả áp & xả nước nóng cho đến khi áp kế nồi mẫu về 0 bar và hết hơi.",
-      "Bước 3: Mở nắp lấy mẫu sợi đi sấy so màu. Khi đóng lại nhớ khóa kín nắp trước khi mở lại van nối nồi chính."
-    ],
-    troubleshooting: [
-      "CẢNH BÁO AN TOÀN: Tuyệt đối không nới tay vặn nắp nồi lấy mẫu khi chưa khóa van cách ly và xả hết áp!"
-    ]
-  },
-  {
     id: "reserve-tank",
-    code: "10",
+    code: "09",
     name: "Bồn dự trữ nước nóng (Stock / Reserve Tank)",
     enName: "Hot Water Reserve / Pre-Heating Tank",
     category: "chemical",
@@ -405,7 +373,7 @@ export const MACHINE_COMPONENTS = [
   },
   {
     id: "ilc-sensors",
-    code: "11",
+    code: "10",
     name: "Cụm cảm biến chênh áp ΔP, Nhiệt độ PT100 & ILC",
     enName: "Differential Pressure (ΔP), PT100 & ILC Sensor Assembly",
     category: "control",
@@ -437,7 +405,7 @@ export const MACHINE_COMPONENTS = [
   },
   {
     id: "valve-manifold",
-    code: "12",
+    code: "11",
     name: "Cụm van khí nén tiện ích & Hệ thống AIR+",
     enName: "Pneumatic Valve Bank (Steam / Water / Air-Pad / AIR+)",
     category: "control",
@@ -468,7 +436,7 @@ export const MACHINE_COMPONENTS = [
   },
   {
     id: "control-cabinet",
-    code: "13",
+    code: "12",
     name: "Tủ điều khiển trung tâm PLC — Fong's FC30EX",
     enName: "Central Control Cabinet & Fong's FC30EX HMI",
     category: "control",
@@ -500,7 +468,7 @@ export const MACHINE_COMPONENTS = [
   },
   {
     id: "lint-drain",
-    code: "14",
+    code: "13",
     name: "Bầu lọc xơ sợi & Van xả nóng cao áp",
     enName: "Lint Filter Strainer & High-Temperature (HT) Drain Valve",
     category: "circulation",

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { drawPlcIconCanvas } from './plcIcons.js';
+import { drawPlcIconCanvas, onPlcIconsReady } from './plcIcons.js';
 
 /**
  * Generates procedural brushed stainless steel texture for realistic SUS 316Ti reflections.
@@ -87,8 +87,8 @@ function createBrandPlateTexture() {
   ctx.fillText("FONG'S", 256, 74);
 
   ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 30px "Segoe UI", Arial, sans-serif';
-  ctx.fillText('ALLWIN  HT  PACKAGE  DYEING', 256, 118);
+  ctx.font = 'bold 28px "Segoe UI", Arial, sans-serif';
+  ctx.fillText('ALLWIN-130  HT  PACKAGE  DYEING', 256, 118);
 
   ctx.fillStyle = '#cbd5e1';
   ctx.font = '600 18px "Segoe UI", Arial, sans-serif';
@@ -173,8 +173,17 @@ function createHMIScreen() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
+  let lastProcessPayload = null;
+  let isProcessMode = false;
+
+  onPlcIconsReady(() => {
+    if (isProcessMode && lastProcessPayload) {
+      drawProcess(lastProcessPayload);
+    }
+  });
 
   function draw(state) {
+    isProcessMode = false;
     ctx.fillStyle = '#091526';
     ctx.fillRect(0, 0, 768, 576);
 
@@ -188,7 +197,7 @@ function createHMIScreen() {
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 24px "Segoe UI", sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText('ALLWIN HT-140 · F401', 744, 46);
+    ctx.fillText('ALLWIN-130 · F401', 744, 46);
     ctx.textAlign = 'left';
 
     // Mode pill
@@ -248,6 +257,8 @@ function createHMIScreen() {
    * Includes interactive bottom-corner touch buttons (Prev / Details / Next) & clickable sub-steps.
    */
   function drawProcess(p) {
+    isProcessMode = true;
+    lastProcessPayload = p;
     ctx.fillStyle = '#071120';
     ctx.fillRect(0, 0, 768, 576);
 
@@ -256,7 +267,7 @@ function createHMIScreen() {
     ctx.fillRect(0, 0, 768, 52);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 22px "Segoe UI", sans-serif';
-    ctx.fillText(`FONG'S FC30EX  ·  F401  ·  PROC 9999`, 18, 34);
+    ctx.fillText(`FONG'S ALLWIN-130 · FC30EX · F401`, 18, 34);
 
     // Status pill (Manual Simulator Mode — no auto-advancing!)
     const isAlert = p.markerType === 'alert' || p.markerType === 'sop-loop' || p.markerType === 'man';
@@ -684,12 +695,18 @@ export function buildFongsMachine() {
   midRailRight.position.y = 1.32 + railH * 0.52;
   platGroup.add(midRailRight);
 
-  // Industrial Staircase going up to platform
+  // Industrial Staircase going up to platform (with solid side stringers!)
   for (let s = 0; s < 5; s++) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.04, 0.24), darkSteelMat);
     step.position.set(3.98 + s * 0.24, 1.12 - s * 0.22, -1.05);
     platGroup.add(step);
   }
+  [-0.14, 0.14].forEach((sz) => {
+    const stringer = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.12, 0.04), darkSteelMat);
+    stringer.position.set(4.42, 0.64, -1.05 + sz);
+    stringer.rotation.z = -0.74;
+    platGroup.add(stringer);
+  });
   envGroup.add(platGroup);
   root.add(envGroup);
 
@@ -1213,58 +1230,8 @@ export function buildFongsMachine() {
   root.add(dosingGroup);
 
   // =========================================================
-  // 09 · HIGH-TEMPERATURE SAMPLE POT (Nồi lấy mẫu cao áp)
-  // =========================================================
-  const samplePotGroup = new THREE.Group();
-  const spX = 1.16;
-  const spZ = 0.88;
-
-  // Vertical mini pressure vessel
-  const spCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.62, 24), polishedSteelMat);
-  spCyl.position.set(spX, 1.98, spZ);
-  samplePotGroup.add(spCyl);
-
-  // Top clamp flange & quick-lock handwheel
-  const spFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 20), fongsBlueMat);
-  spFlange.position.set(spX, 2.31, spZ);
-  samplePotGroup.add(spFlange);
-
-  const spWheel = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 10, 20), steamRedMat);
-  spWheel.rotation.x = Math.PI / 2;
-  spWheel.position.set(spX, 2.42, spZ);
-  samplePotGroup.add(spWheel);
-
-  // Mini gauge on Sample Pot
-  const spGauge = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 18), polishedSteelMat);
-  spGauge.rotation.x = Math.PI / 2;
-  spGauge.position.set(spX + 0.16, 2.24, spZ + 0.08);
-  samplePotGroup.add(spGauge);
-
-  // Upper & lower isolation connection pipes to Main Kier + red valve handles
-  [2.16, 1.78].forEach((py) => {
-    samplePotGroup.add(createPipe([
-      new THREE.Vector3(0.76, py, 0.62),
-      new THREE.Vector3(spX - 0.12, py, spZ)
-    ], 0.028, steelMat, 'sample-pot'));
-
-    const vHandle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.022, 0.025), steamRedMat);
-    vHandle.position.set(0.95, py + 0.06, 0.76);
-    samplePotGroup.add(vHandle);
-  });
-
-  // Drain/vent pipe at bottom of sample pot
-  samplePotGroup.add(createPipe([
-    new THREE.Vector3(spX, 1.66, spZ),
-    new THREE.Vector3(spX, 1.35, spZ),
-    new THREE.Vector3(spX, 1.35, spZ - 0.25)
-  ], 0.022, drainGreyMat, 'sample-pot'));
-
-  tagComponent(samplePotGroup, 'sample-pot');
-  componentGroups['sample-pot'] = samplePotGroup;
-  root.add(samplePotGroup);
-
-  // =========================================================
-  // 10 · HOT WATER RESERVE / STOCK TANK (Bồn dự trữ nước nóng)
+  // 09 · HOT WATER RESERVE / STOCK TANK (Bồn dự trữ nước nóng)
+  // (ALLWIN-130 does not equip an external HT sample pot)
   // =========================================================
   const reserveGroup = new THREE.Group();
   const rtX = -2.18;

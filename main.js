@@ -494,7 +494,7 @@ function renderStepIconStrip() {
     btn.style.setProperty('--si-color', meta.color);
     btn.title = `${s.step} · ${s.cmdCode}`;
     btn.innerHTML = `
-      <span class="si-glyph">${getPlcIconSvg(det.icon, 13)}</span>
+      <span class="si-glyph">${getPlcIconSvg(det.icon, 22)}</span>
       <span>${shortStep}</span>
       ${tag ? `<span class="si-tag">${tag}</span>` : ''}
     `;
@@ -532,7 +532,7 @@ function renderProcessCard(stepObj) {
   const det = getStepDetail(stepObj);
   const iconMeta = PLC_ICON_META[det.icon] || PLC_ICON_META.runtime;
 
-  procMainIcon.innerHTML = getPlcIconSvg(det.icon, 16);
+  procMainIcon.innerHTML = getPlcIconSvg(det.icon, 26);
   procMainIcon.style.background = iconMeta.color;
   procStepBadge.textContent = `STEP ${stepObj.step}`;
   procTempBadge.textContent = `${stepObj.temp} °C`;
@@ -578,7 +578,7 @@ function renderProcessCard(stepObj) {
         const subText = (sub.i18n && (sub.i18n[currentLang] || sub.i18n.vi)) || sub.param;
         return `
           <button type="button" class="substep-row${isAct ? ' active' : ''}" data-sub-idx="${sIdx}">
-            <span class="sub-icon-badge" style="--sub-color:${sMeta.color}">${getPlcIconSvg(sub.icon, 14)}</span>
+            <span class="sub-icon-badge" style="--sub-color:${sMeta.color}">${getPlcIconSvg(sub.icon, 24)}</span>
             <div class="sub-content">
               <div class="sub-top-line">
                 <span class="sub-code-pill">[${sub.code}] · ${sub.param}</span>

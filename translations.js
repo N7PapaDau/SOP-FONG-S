@@ -9,13 +9,13 @@ export const LANGUAGES = [
 
 export const UI_STRINGS = {
   vi: {
-    pageTitle: "FONG'S ALLWIN 3D — Mô Phỏng Máy Nhuộm Sợi",
+    pageTitle: "FONG'S ALLWIN-130 3D — Mô Phỏng Máy Nhuộm Sợi",
     menuBtn: 'Danh mục',
     xrayBtn: 'X-Ray',
     hotspotsBtn: 'Điểm chọn',
     resetBtn: 'Toàn cảnh',
     shareBtn: 'Chia sẻ',
-    sidebarTitle: "14 Vị trí máy FONG'S",
+    sidebarTitle: "13 Vị trí máy FONG'S",
     searchPlaceholder: 'Tìm nhanh (bơm, nắp, van...)',
     noResult: 'Không tìm thấy.',
     purposeTitle: 'Vị trí này dùng để làm gì?',
@@ -31,10 +31,10 @@ export const UI_STRINGS = {
     shareHint: 'Gửi đường dẫn này qua Zalo / WhatsApp / KakaoTalk để mở trên điện thoại hoặc máy tính:',
     shareLanNote: 'Nếu mở trong cùng Wi-Fi nhà máy, dùng địa chỉ IP nội bộ (cổng 5173). Để mở mọi nơi qua 4G/Internet, đưa thư mục dự án lên Netlify/GitHub Pages.',
     categories: {
-      all: 'Tất cả (14)',
+      all: 'Tất cả (13)',
       vessel: 'Nồi chính & Sợi',
       circulation: 'Tuần hoàn & Nhiệt',
-      chemical: 'Hóa chất & Mẫu',
+      chemical: 'Hóa chất & Dự trữ',
       control: 'Van & Điều khiển'
     },
     modes: {
@@ -47,13 +47,13 @@ export const UI_STRINGS = {
     colors: ['Xanh Dương', 'Xanh Navy', 'Đỏ Đô', 'Xanh Ngọc', 'Tím Huế', 'Vàng Nghệ']
   },
   bn: {
-    pageTitle: "FONG'S ALLWIN 3D — ইয়ার্ন ডাইং মেশিন সিমুলেশন",
+    pageTitle: "FONG'S ALLWIN-130 3D — ইয়ার্ন ডাইং মেশিন সিমুলেশন",
     menuBtn: 'তালিকা',
     xrayBtn: 'X-Ray',
     hotspotsBtn: 'পয়েন্ট',
     resetBtn: 'রিসেট',
     shareBtn: 'শেয়ার',
-    sidebarTitle: "FONG'S মেশিনের ১৪টি অংশ",
+    sidebarTitle: "FONG'S মেশিনের ১৩টি অংশ",
     searchPlaceholder: 'খুঁজুন (পাম্প, ঢাকনা, ভালভ...)',
     noResult: 'কোনো অংশ পাওয়া যায়নি।',
     purposeTitle: 'এই অংশটি কী কাজে ব্যবহৃত হয়?',
@@ -69,10 +69,10 @@ export const UI_STRINGS = {
     shareHint: 'মোবাইল বা কম্পিউটারে দেখার জন্য এই লিংকটি WhatsApp / Messenger-এ পাঠান:',
     shareLanNote: 'একই ফ্যাক্টরি Wi-Fi তে মোবাইল থেকে খুলতে লোকাল IP (পোর্ট 5173) ব্যবহার করুন। ইন্টারনেট থেকে খুলতে ফোল্ডারটি Netlify বা GitHub Pages-এ আপলোড করুন।',
     categories: {
-      all: 'সবগুলো (১৪)',
+      all: 'সবগুলো (১৩)',
       vessel: 'মেইন কিয়ার ও সুতা',
       circulation: 'সার্কুলেশন ও হিট',
-      chemical: 'কেমিক্যাল ও স্যাম্পল',
+      chemical: 'কেমিক্যাল ও রিজার্ভ',
       control: 'ভালভ ও কন্ট্রোল'
     },
     modes: {
@@ -85,18 +85,18 @@ export const UI_STRINGS = {
     colors: ['আকাশি নীল', 'নেভি ব্লু', 'গাঢ় লাল', 'সবুজ', 'বেগুনি', 'হলুদ']
   },
   ko: {
-    pageTitle: "FONG'S ALLWIN 3D — 치즈(사염) 염색기 시뮬레이션",
+    pageTitle: "FONG'S ALLWIN-130 3D — 치즈(사염) 염색기 시뮬레이션",
     menuBtn: '목록',
     xrayBtn: 'X-Ray',
     hotspotsBtn: '포인트',
     resetBtn: '전체보기',
     shareBtn: '공유',
-    sidebarTitle: "FONG'S 주요 부위 (14)",
+    sidebarTitle: "FONG'S 주요 부위 (13)",
     searchPlaceholder: '부위 검색 (펌프, 뚜껑, 밸브...)',
     noResult: '검색 결과가 없습니다.',
     purposeTitle: '이 부위는 무엇을 하는 곳인가요?',
     benefitsTitle: '운전 시 주요 역할 및 효과',
-    specsTitle: '📊 표준 기술 사양 (FONG\'S ALLWIN)',
+    specsTitle: '📊 표준 기술 사양 (FONG\'S ALLWIN-130)',
     sopTitle: '🛡️ 운전 절차 및 안전 수칙 (SOP)',
     troubleTitle: '⚠️ 주요 트러블슈팅 점검',
     prevBtn: '← 이전',
@@ -107,10 +107,10 @@ export const UI_STRINGS = {
     shareHint: '이 링크를 카카오톡 / Zalo / WhatsApp으로 보내 스마트폰이나 PC에서 바로 확인하세요:',
     shareLanNote: '같은 공장 Wi-Fi 내에서는 내부 IP(포트 5173)로 접속 가능하며, 외부 4G/5G 공유 시 프로젝트 폴더를 Netlify/GitHub Pages에 올리면 즉시 접속됩니다.',
     categories: {
-      all: '전체 (14)',
+      all: '전체 (13)',
       vessel: '본체 & 원사',
       circulation: '순환 & 열교환',
-      chemical: '조제 & 샘플',
+      chemical: '조제 & 예열 탱크',
       control: '밸브 & 제어'
     },
     modes: {
@@ -304,28 +304,6 @@ export const COMPONENT_TRANSLATIONS = {
       ],
       troubleshooting: [
         'ডোজিং চললেও ট্যাংক খালি না হলে → পাম্পে এয়ার লক বা চেক ভালভ আটকে আছে কিনা দেখুন।'
-      ]
-    },
-    'sample-pot': {
-      name: 'হাই-টেম্পারেচার স্যাম্পল পট',
-      purpose: 'মেইন কিয়ার ১৩০°C ও উচ্চ চাপে থাকা অবস্থাতেই মেশিন না থামিয়ে ছোট স্যাম্পল সুতা বের করে শেড চেক করা যায়।',
-      benefits: [
-        'শেড চেক করার জন্য পুরো মেশিন ঠান্ডা ও আবার গরম করার দীর্ঘ সময় এবং স্টিম সাশ্রয় হয়।',
-        'আলাদা আইসোলেশন ও ভেন্ট ভালভ থাকায় নিরাপদে স্যাম্পল বের করা যায়।'
-      ],
-      specs: [
-        { label: 'চাপ সহনশীলতা', value: '৫.২ bar (মেইন কিয়ারের সমান)' },
-        { label: 'নিরাপত্তা', value: 'ইনলেট/আউটলেট লক + ড্রেন ভেন্ট' },
-        { label: 'খোলার শর্ত', value: 'চাপ ০ bar করার পর' },
-        { label: 'ব্যবহার', value: 'মিনি কোন / হ্যাঙ্ক স্যাম্পল' }
-      ],
-      sop: [
-        'ধাপ ১: স্যাম্পল পটের উপরের ও নিচের আইসোলেশন ভালভ সম্পূর্ণ বন্ধ করুন।',
-        'ধাপ ২: ভেন্ট ও ড্রেন ভালভ খুলে চাপ পুরোপুরি ০ bar এবং ঠান্ডা করুন।',
-        'ধাপ ৩: নিরাপদে ঢাকনা খুলে স্যাম্পল বের করুন।'
-      ],
-      troubleshooting: [
-        'সতর্কতা: আইসোলেশন ভালভ বন্ধ এবং চাপ শূন্য না করে কখনোই স্যাম্পল পটের ঢাকনা খুলবেন না!'
       ]
     },
     'reserve-tank': {
@@ -607,28 +585,6 @@ export const COMPONENT_TRANSLATIONS = {
       ],
       troubleshooting: [
         '도징 중 탱크 수위가 줄지 않음 → 펌프 에어 록(Air Lock) 또는 체크 밸브 고착 확인.'
-      ]
-    },
-    'sample-pot': {
-      name: '고온 샘플 포트 (시료 채취기)',
-      purpose: '메인 염색조가 130°C 고압으로 가동 중일 때 기계를 멈추지 않고 소형 샘플 원사를 꺼내 색상을 확인합니다.',
-      benefits: [
-        '색상 확인을 위해 전체 본체를 냉각·재승온할 필요가 없어 공정 시간과 에너지를 크게 절약합니다.',
-        '전용 차단 밸브 및 감압 배기 밸브가 분리되어 있어 안전하게 샘플을 인출할 수 있습니다.'
-      ],
-      specs: [
-        { label: '설계 압력', value: '5.2 bar (본체 동일)' },
-        { label: '안전 격리', value: '입·출구 차단 밸브 + 독립 감압' },
-        { label: '개방 조건', value: '완전 감압 (0 bar) 후 개방' },
-        { label: '샘플 형태', value: '미니 보빈 / 샘플 타래' }
-      ],
-      sop: [
-        '1단계: 상·하단 본체 연결 차단 밸브 2개를 완전히 잠그십시오.',
-        '2단계: 감압/배수 밸브를 열어 압력이 0 bar가 되고 증기가 빠질 때까지 대기하십시오.',
-        '3단계: 안전하게 뚜껑을 열어 샘플을 꺼내고, 재가동 시 뚜껑을 완전히 잠근 후 밸브를 여십시오.'
-      ],
-      troubleshooting: [
-        '안전 경고: 차단 밸브 잠금 및 0 bar 감압 확인 전에는 절대 샘플 포트 핸들을 풀지 마십시오!'
       ]
     },
     'reserve-tank': {
